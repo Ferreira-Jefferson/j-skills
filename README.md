@@ -33,7 +33,7 @@ j-skills/
 │   ├── checklist-agents/   #   to-do compartilhado com os subagentes
 │   └── vigia/              #   observa processo longo sem gastar LLM
 ├── configuracoes/          # ajustes do Claude Code, com instalador
-│   └── compact-200k/       #   compact automático em 200 mil tokens
+│   └── compact/            #   compact em 300 mil, com opção de segurar até 500 mil
 └── MELHORIAS.md            # registro das melhorias, com data e benefício
 ```
 
@@ -69,7 +69,7 @@ Ferramentas não são skills. Cada uma tem um README com instalação e uso.
 
 | Configuração | Para quê |
 |---|---|
-| [compact-200k](configuracoes/compact-200k/) | Compact automático em ~200 mil tokens, com instruções de resumo. Instala com um comando. |
+| [compact](configuracoes/compact/) | Compact automático em ~300 mil tokens, com instruções de resumo. O Claude segura o compact até 500 mil numa tarefa que precisa. Instala com um comando. |
 
 O histórico das melhorias, com o motivo e o benefício de cada uma, está em
 [MELHORIAS.md](MELHORIAS.md).
@@ -138,7 +138,7 @@ O Claude Code carrega a skill sozinho pelo `SKILL.md` da pasta.
 **Configuração.** Rode o instalador da pasta. Exemplo:
 
 ```
-node configuracoes/compact-200k/instalar.mjs
+node configuracoes/compact/instalar.mjs
 ```
 
 ---

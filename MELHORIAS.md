@@ -8,6 +8,34 @@ Para registrar uma melhoria nova, ponha a entrada no topo, com a data.
 
 ---
 
+## 2026-11-30 — Compact em 300 mil, com opção de segurar até 500 mil
+
+**Pasta:** [configuracoes/compact/](configuracoes/compact/) (antes `compact-200k`)
+
+**Problema.** Em sessões com muita leitura de arquivo, 200 mil tokens enchiam rápido.
+O compact vinha cedo demais. Um limite fixo maior, porém, encarece toda mensagem,
+mesmo na conversa comum.
+
+**O que mudou.**
+
+- `autoCompactWindow: 333000`: o compact automático dispara em ~300 mil tokens.
+- Comando `segurar-compact` e hook `PreCompact`: numa tarefa que precisa de muito
+  contexto literal, o Claude marca a sessão. O hook bloqueia o compact automático
+  dessa sessão até 500 mil tokens. No teto, ou com `segurar-compact soltar`, o
+  compact volta ao normal.
+- Regra [segurar.md](configuracoes/compact/segurar.md), importada no `CLAUDE.md`
+  global: diz ao Claude quando segurar e quando soltar.
+- A pasta mudou de `compact-200k` para `compact`. O instalador passou a criar o
+  atalho e o hook.
+
+**Benefício.** A conversa comum fica enxuta. A tarefa pesada ganha até 500 mil
+tokens literais, sem mudar as outras sessões. Um teste com janela de 100 mil e o
+hook bloqueando chegou a 310 mil tokens sem compact. O custo é 1 linha na tela depois
+de cada compact automático (`PreCompact [segurar-compact hook] completed
+successfully`).
+
+---
+
 ## 2026-11-30 — levantar-solicitacoes: transcrição na GPU e privacidade sem marca
 
 **Pasta:** [levantar-solicitacoes/](levantar-solicitacoes/)
@@ -62,7 +90,7 @@ mesmo termo em todo lugar.
 
 ## 2026-11-30 — Instruções do compact sem texto na tela
 
-**Pasta:** [configuracoes/compact-200k/](configuracoes/compact-200k/)
+**Pasta:** [configuracoes/compact/](configuracoes/compact/)
 
 **Problema.** O hook `PreCompact` mandava as instruções ao resumo. Mas o Claude Code
 mostrava o texto inteiro do hook depois do compact, e esse texto ficava no contexto.
@@ -79,7 +107,7 @@ seguir as instruções, e o contexto fica sem o texto repetido.
 
 ## 2026-11-30 — Compact automático em 200 mil tokens
 
-**Pasta:** [configuracoes/compact-200k/](configuracoes/compact-200k/)
+**Pasta:** [configuracoes/compact/](configuracoes/compact/)
 
 **Problema.** Com janela de 1 milhão, o Claude Code só compactava perto de 967 mil
 tokens. O compact por inatividade só dispara depois de cerca de 54 minutos parado.
@@ -88,7 +116,7 @@ A conversa crescia até 900 mil antes de qualquer compact.
 **O que mudou.**
 
 - `autoCompactWindow: 233000`: o compact automático dispara em ~200 mil tokens.
-- [instrucoes.md](configuracoes/compact-200k/instrucoes.md): o resumo guarda
+- [instrucoes.md](configuracoes/compact/instrucoes.md): o resumo guarda
   objetivo, decisões, correções, arquivos, pendências, erros e termos. A primeira
   versão usava um hook `PreCompact`. A entrada acima explica por que ele saiu.
 - Instalador (`instalar.mjs`) para aplicar a regra em outro computador com um comando.
