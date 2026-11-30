@@ -123,6 +123,8 @@ O ciclo é o tempo entre duas checagens, em minutos inteiros (mínimo 1, padrão
 
 O `--limite` (minutos sem progresso até "travado") tem padrão 60 e nunca fica abaixo de 2 × ciclo.
 
+**Limpeza automática:** ao sair, o vigia apaga `.ciclo`, `.estado`, `.segurador.pid` e `.exitcode.err` do job. Ao iniciar, apaga todos os arquivos de jobs sem mudança há `VIGIA_RETENCAO_DIAS` dias (padrão 3). A trava `.chamado`, o `vigia.log` e os relatórios ficam até essa poda.
+
 **Ajuste ao vivo:** o vigia grava o ciclo atual em `<estado>/<nome>.ciclo`.
 Troque o número no arquivo. O vigia lê o arquivo a cada volta e registra a troca no `vigia.log`.
 

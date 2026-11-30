@@ -606,6 +606,29 @@ if [ -e "$TRAVA" ]; then
     exit 3
 fi
 
+# Limpeza automática. Ao sair, apaga os arquivos que só servem com o job vivo.
+# A trava (.chamado), o log e os relatórios ficam para consulta.
+trap 'rm -f "$CICLO_ARQ" "$ESTADO" "$SEG_PID" "$EXITCODE.err" "$EXITCODE.tmp"' EXIT
+
+# Ao iniciar, apaga o estado de jobs antigos. Um job conta como antigo quando
+# nenhum arquivo dele mudou há VIGIA_RETENCAO_DIAS dias (padrão 3).
+# Job vivo grava a cópia do log a cada ciclo, então nunca entra aqui.
+poda_estado() {
+    local dias="${VIGIA_RETENCAO_DIAS:-3}" f nome
+    case "$dias" in ''|*[!0-9]*) dias=3 ;; esac
+    for f in "$DIR"/*.chamado "$DIR"/*.exitcode "$DIR"/*.copia.log; do
+        [ -e "$f" ] || continue
+        nome=$(basename "$f"); nome="${nome%%.*}"
+        [ "$nome" = "$NOME" ] && continue
+        # Algum arquivo do job mudou dentro do prazo? Então mantém.
+        if [ -n "$(find "$DIR" -maxdepth 1 -name "$nome.*" -mtime -"$dias" -print -quit 2>/dev/null)" ]; then continue; fi
+        find "$DIR" -maxdepth 1 -name "$nome.*" -delete 2>/dev/null
+        find "$DIR" -maxdepth 1 \( -name "relatorio-$nome*" -o -name "resultado-$nome*" \) -mtime +"$dias" -delete 2>/dev/null
+        registra "podou" 0 "estado antigo do job $nome apagado (sem mudança há $dias dias)"
+    done
+}
+poda_estado
+
 ajusta_limite 0
 # O arquivo <nome>.ciclo começa com o ciclo atual. Quem quiser trocar, edita o número.
 echo "$CICLO_MIN" > "$CICLO_ARQ"
