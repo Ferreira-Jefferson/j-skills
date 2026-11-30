@@ -1,6 +1,6 @@
 # Regras de Ativação Automática
 
-Quando e como a skill error-memory é ativada sem comando explícito do usuário.
+Quando e como a skill error-memory ativa sem comando explícito do usuário.
 
 ## Mecanismo: hook `PostToolUseFailure` que conta falhas
 
@@ -23,7 +23,7 @@ e soma 1 no contador da sessão (arquivo em <tmp>/claude-error-memory/<session>.
 
 Por que contar no hook: a versão anterior injetava o lembrete em **toda** falha, inclusive
 `grep` sem match e checagens que saem 1 por design. Lembrete em todo erro vira ruído, e
-ruído é ignorado. Também não depende do Claude contar certo.
+ninguém lê ruído. Também não depende do Claude contar certo.
 
 ### Configuração (uma vez, no `settings.json` do usuário — vale para todos os projetos)
 
@@ -49,20 +49,20 @@ ruído é ignorado. Também não depende do Claude contar certo.
 ```
 
 **Use o caminho absoluto do Python.** Se o `settings.json` define `env.PATH`, esse PATH
-substitui o do hook; sem o Python nele, o comando não acha `python` e o hook falha em
+substitui o do hook. Sem o Python nele, o comando não acha `python` e o hook falha em
 silêncio (nenhum lembrete, nenhum arquivo de contagem). Para conferir: depois de duas
 falhas da mesma operação, deve existir `<tmp>/claude-error-memory/<session_id>.json`.
 
 Não repita o bloco no `.claude/settings.json` de cada projeto: os dois rodariam e o
-lembrete sairia duplicado. Hook declarado no frontmatter da skill não serve aqui — ele só
-é registrado depois que a skill é invocada, e o objetivo é justamente fazê-la ser invocada.
+lembrete sairia duplicado. Não declare o hook no frontmatter da skill. O Claude Code só o registra
+depois que a skill é invocada, e o objetivo é justamente fazê-la ser invocada.
 
 O hook nunca quebra a sessão: payload inválido ou erro interno saem 0 sem saída.
 
 ## O que conta como "mesma operação"
 
-O hook usa `programa subcomando` do último trecho encadeado (`cd x && ...` é ignorado;
-prefixos `npx`, `sudo`, `env`, `VAR=1` também):
+O hook usa `programa subcomando` do último trecho encadeado. Ele ignora `cd x && ...`
+e os prefixos `npx`, `sudo`, `env`, `VAR=1`:
 
 | Comando | Operação |
 |---|---|
@@ -75,9 +75,9 @@ prefixos `npx`, `sudo`, `env`, `VAR=1` também):
 `find`, `ls`, `git check-ignore|diff|grep|ls-files|rev-parse|merge-base|show-ref`, e
 falhas com `is_interrupt`.
 
-O julgamento do Claude continua valendo além do hook: a mesma abordagem tentada por dois
-caminhos (instalar um pacote de dois jeitos) ou o mesmo arquivo editado 2x para o mesmo
-bug também contam como "falhou 2x".
+O julgamento do Claude vale além do hook. Também contam como "falhou 2x":
+- a mesma abordagem tentada por dois caminhos (instalar um pacote de dois jeitos);
+- o mesmo arquivo editado 2x para o mesmo bug.
 
 ### O que NÃO conta
 

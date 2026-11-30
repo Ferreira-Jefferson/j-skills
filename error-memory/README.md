@@ -53,8 +53,8 @@ A base de cada projeto nasce no primeiro save; nada a configurar por projeto.
 
 - Workflow **FAIL**: solução que falhou vira `OBSOLETA` na mesma sessão — a base nunca
   devolve uma solução morta como válida.
-- Hook que **conta** falhas por operação: silencioso na 1ª falha e em comandos que saem 1
-  por design; antes, avisava em todo erro.
-- `integrity.py` dentro da skill (antes era copiado em cada projeto), com `--next-id` e
+- Hook que **conta** falhas por operação. Ele fica em silêncio na 1ª falha e em comandos
+  que saem 1 por design. Antes, avisava em todo erro.
+- `integrity.py` dentro da skill (antes, cada projeto tinha uma cópia), com `--next-id` e
   detecção de credencial colada na base.
 - Fingerprint de ambiente e "como saber que voltou a quebrar" obrigatórios na entrada.
