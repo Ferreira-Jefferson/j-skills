@@ -1,0 +1,306 @@
+<meta charset="utf-8">
+<title>__TITULO__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: cabeçalho e resumo; índice em tabela; um cartão por solicitação (texto à esquerda, prints à direita); pendências e mídias no fim. */
+:root {
+  --bg: #f3f5f7; --surface: #ffffff; --sunk: #e9edf1; --fg: #17202c; --muted: #5a6677; --line: #d3dae2;
+  --accent: #0d6a6c; --accent-bg: #dff1f0;
+  --bug: #b4232a; --bug-bg: #fbe5e5; --mel: #1f5fae; --mel-bg: #e2ecfa; --feat: #1d7a3e; --feat-bg: #e0f3e6;
+  --ref: #6a3fb0; --ref-bg: #eee6fa; --txt: #8a5a00; --txt-bg: #fbefd6; --duv: #4c5767; --duv-bg: #e8ebef;
+  --c-critica: #9b1020; --c-alta: #c2410c; --c-media: #a16207; --c-baixa: #4b6b4f;
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --surface: #1a2129; --sunk: #222b35; --fg: #e4e9ef; --muted: #9aa6b5; --line: #344150;
+  --accent: #5cc6c4; --accent-bg: #173b3c;
+  --bug: #f29a9a; --bug-bg: #3d1d20; --mel: #8fb8f0; --mel-bg: #1b2d47; --feat: #86d49d; --feat-bg: #183323;
+  --ref: #c4a6f5; --ref-bg: #2c2142; --txt: #eec46d; --txt-bg: #3a2c10; --duv: #b8c2cf; --duv-bg: #2a323d;
+  --c-critica: #ff8c95; --c-alta: #f9a26b; --c-media: #e8c15a; --c-baixa: #9cc69f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #1a2129; --sunk: #222b35; --fg: #e4e9ef; --muted: #9aa6b5; --line: #344150;
+  --accent: #5cc6c4; --accent-bg: #173b3c;
+  --bug: #f29a9a; --bug-bg: #3d1d20; --mel: #8fb8f0; --mel-bg: #1b2d47; --feat: #86d49d; --feat-bg: #183323;
+  --ref: #c4a6f5; --ref-bg: #2c2142; --txt: #eec46d; --txt-bg: #3a2c10; --duv: #b8c2cf; --duv-bg: #2a323d;
+  --c-critica: #ff8c95; --c-alta: #f9a26b; --c-media: #e8c15a; --c-baixa: #9cc69f; color-scheme: dark }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--f-body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 32px 64px; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.12; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-family: var(--f-body); }
+code, .mono { font-family: var(--f-mono); font-size: .86em; }
+code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.eyebrow { font: 600 12px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--muted); font-size: 14px; }
+.meta b { color: var(--fg); font-weight: 600; }
+header { display: grid; gap: 12px; }
+.resumo { max-width: 70ch; }
+.aviso { border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; font-size: 14px; color: var(--muted); }
+
+.badge { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 var(--f-body); padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+.t-bug { color: var(--bug); background: var(--bug-bg); } .t-melhoria { color: var(--mel); background: var(--mel-bg); }
+.t-feature { color: var(--feat); background: var(--feat-bg); } .t-refatoracao { color: var(--ref); background: var(--ref-bg); }
+.t-texto { color: var(--txt); background: var(--txt-bg); } .t-duvida { color: var(--duv); background: var(--duv-bg); }
+.crit { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 var(--f-body); padding: 4px 9px; border-radius: 999px; border: 1.5px solid currentColor; white-space: nowrap; }
+.crit::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.c-critica { color: var(--c-critica); } .c-alta { color: var(--c-alta); } .c-media { color: var(--c-media); } .c-baixa { color: var(--c-baixa); }
+.tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+
+.contagem { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.filtros button { font: inherit; font-size: 13px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 6px 12px; min-height: 36px; }
+.filtros button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.filtros span { font-size: 13px; color: var(--muted); margin-right: 4px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.tabela { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td a { color: var(--fg); text-decoration-color: var(--line); text-underline-offset: 3px; }
+td a:hover { text-decoration-color: var(--accent); }
+
+.sol { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 18px; scroll-margin-top: 16px; }
+.sol-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.sol-topo .id { font: 600 13px var(--f-mono); color: var(--muted); }
+.sol-topo h2 { flex: 1 1 100%; order: -1; }
+.copiar { margin-left: auto; font: 600 13px var(--f-body); cursor: pointer; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 8px; padding: 7px 12px; min-height: 36px; }
+.copiar:hover { background: var(--accent-bg); }
+.sol-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 24px; }
+@media (max-width: 820px) { .sol-corpo { grid-template-columns: 1fr; } }
+.col { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.bloco { display: grid; gap: 8px; min-width: 0; }
+.bloco p, .bloco ol, .bloco ul { margin: 0; }
+.bloco ol, .bloco ul { padding-left: 22px; display: grid; gap: 4px; }
+.rota { font-size: 13px; color: var(--muted); }
+.momentos { display: flex; flex-wrap: wrap; gap: 8px; }
+.momento { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; background: var(--sunk); border-radius: 8px; padding: 6px 10px; font-size: 13px; min-width: 0; max-width: 100%; }
+.arq { display: block; flex-basis: 100%; font: 11.5px/1.4 var(--f-mono); font-style: normal; color: var(--muted); overflow-wrap: anywhere; }
+.arq::before { content: "arquivo: "; }
+.momento .mono { font-weight: 600; color: var(--accent); white-space: nowrap; }
+blockquote { margin: 0; border-left: 3px solid var(--line); padding: 2px 0 2px 14px; display: grid; gap: 6px; color: var(--fg); }
+blockquote p { margin: 0; font-style: italic; }
+blockquote .mono { font-style: normal; color: var(--muted); margin-right: 6px; }
+.lado { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .lado { grid-template-columns: 1fr; } }
+.caixa { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 6px; min-width: 0; }
+.caixa.esperado { border-color: var(--accent); background: var(--accent-bg); }
+.caixa p, .decisao p { white-space: pre-line; }
+.caixa { align-content: start; }
+.st { font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+.st-feito { color: var(--accent); background: var(--accent-bg); border-color: var(--accent); }
+.st-decisao, .st-naofeito { border-style: dashed; }
+.situacao { margin-bottom: 14px; } .situacao p { margin: 4px 0; }
+.aceite li { list-style: none; position: relative; }
+.aceite { padding-left: 4px !important; }
+.aceite li::before { content: ""; position: absolute; left: -2px; top: 5px; width: 12px; height: 12px; border: 1.5px solid var(--muted); border-radius: 3px; }
+.aceite li { padding-left: 20px; }
+.decisao { border: 1.5px solid var(--c-media); border-radius: 10px; padding: 12px; display: grid; gap: 4px; }
+.decisao h3 { color: var(--c-media); }
+.onde li { overflow-wrap: anywhere; }
+.conf { font-size: 13px; color: var(--muted); }
+.conf b { color: var(--fg); }
+
+figure { margin: 0; display: grid; gap: 6px; }
+figure button { padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; cursor: zoom-in; background: var(--sunk); display: block; width: 100%; }
+figure img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; }
+figcaption { font-size: 13px; color: var(--muted); }
+figcaption .mono { color: var(--accent); font-weight: 600; }
+dialog { border: 0; padding: 0; background: transparent; max-width: min(96vw, 900px); max-height: 94vh; }
+dialog::backdrop { background: rgb(0 0 0 / .78); }
+dialog img { max-width: 100%; max-height: 90vh; display: block; border-radius: 8px; }
+dialog p { color: #fff; font-size: 14px; margin: 8px 0 0; }
+
+.pendencias ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+details + details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; }
+pre { white-space: pre-wrap; font: 13px/1.6 var(--f-mono); margin: 10px 0 0; overflow-wrap: anywhere; }
+.secao { display: grid; gap: 12px; }
+.vazio { color: var(--muted); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+@media print { .filtros, .copiar { display: none; } .sol { break-inside: avoid; } }
+</style>
+
+<div class="wrap">
+  <header id="topo"></header>
+  <section class="secao" aria-labelledby="h-indice">
+    <h2 id="h-indice">Índice</h2>
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar solicitações"></div>
+    <div class="tabela"><table id="indice"></table></div>
+  </section>
+  <section class="secao" aria-label="Solicitações" id="lista"></section>
+  <section class="secao pendencias" aria-labelledby="h-pend" id="pendencias"></section>
+  <section class="secao" aria-labelledby="h-midias" id="midias"></section>
+</div>
+<dialog id="zoom"><img id="zoom-img" alt=""><p id="zoom-leg"></p></dialog>
+
+<script type="application/json" id="dados">__DADOS__</script>
+<script>
+(function () {
+  // Aberto direto, o modelo ainda tem o marcador no lugar dos dados: mostra um aviso em vez de tela em branco.
+  const bruto = document.getElementById("dados").textContent.trim();
+  if (bruto.startsWith("__")) {
+    document.querySelector(".wrap").innerHTML = `<header><div class="eyebrow">Modelo do relatório</div><h1>Este arquivo não tem dados</h1><p class="resumo">Ele é o modelo usado pelo <code>montar_relatorio.py</code>. Rode <code>python -I montar_relatorio.py &lt;pasta_de_trabalho&gt;</code> e abra o <code>relatorio.html</code> que ele grava na pasta de trabalho.</p></header>`;
+    return;
+  }
+  const D = JSON.parse(bruto);
+  const TIPOS = { bug: "Bug", melhoria: "Melhoria", feature: "Feature", refatoracao: "Refatoração", texto: "Texto/conteúdo", duvida: "Dúvida" };
+  const CRIT = { critica: "Crítica", alta: "Alta", media: "Média", baixa: "Baixa" };
+  const ORDEM = ["critica", "alta", "media", "baixa"];
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Texto simples com `código` e **negrito**.
+  const fmt = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  const badge = (t) => `<span class="badge t-${esc(t)}">${esc(TIPOS[t] || t)}</span>`;
+  const crit = (c) => `<span class="crit c-${esc(c)}">${esc(CRIT[c] || c)}</span>`;
+  const STS = { feito: "Feito", parcial: "Parcial", andamento: "Em andamento", decisao: "Decisão pendente", fila: "Na fila", naofeito: "Não feito" };
+  const stb = (s) => s.situacao ? `<span class="st st-${esc(s.situacao.st)}">${esc(STS[s.situacao.st] || s.situacao.st)}</span>` : "";
+  const sols = D.solicitacoes || [];
+  // Nome do arquivo de cada mídia (V1, A1...), com as cópias idênticas, se houver.
+  const ARQ = D.arquivos || {};
+  const nomeArq = (id) => { const a = ARQ[id]; return a ? a.nome + (a.copias.length ? ` (cópia idêntica: ${a.copias.join(", ")})` : "") : ""; };
+  const arq = (id) => (ARQ[id] ? `<span class="arq">${esc(nomeArq(id))}</span>` : "");
+
+  // Cabeçalho
+  const porTipo = {}, porCrit = {};
+  sols.forEach((s) => { porTipo[s.tipo] = (porTipo[s.tipo] || 0) + 1; porCrit[s.criticidade] = (porCrit[s.criticidade] || 0) + 1; });
+  document.getElementById("topo").innerHTML = `
+    <div class="eyebrow">Levantamento de solicitações${D.projeto ? " · " + esc(D.projeto) : ""}</div>
+    <h1>${esc(D.titulo)}</h1>
+    <div class="meta">
+      ${D.cliente ? `<span>Quem pediu: <b>${esc(D.cliente)}</b></span>` : ""}
+      ${D.data_recebimento ? `<span>Recebido em <b>${esc(D.data_recebimento)}</b></span>` : ""}
+      ${D.data_analise ? `<span>Analisado em <b>${esc(D.data_analise)}</b></span>` : ""}
+    </div>
+    <div class="contagem">
+      <span class="tag">${sols.length} solicitações</span>${Object.entries(sols.reduce((a, s) => { if (s.situacao) a[s.situacao.st] = (a[s.situacao.st] || 0) + 1; return a; }, {})).map(([k, n]) => `<span class="st st-${esc(k)}">${n} ${esc(STS[k] || k)}</span>`).join("")}
+      ${Object.entries(porTipo).map(([t, n]) => `<span class="badge t-${esc(t)}">${n} × ${esc(TIPOS[t] || t)}</span>`).join("")}
+      ${ORDEM.filter((c) => porCrit[c]).map((c) => `<span class="crit c-${c}">${porCrit[c]} ${CRIT[c]}</span>`).join("")}
+    </div>
+    ${D.ambiente ? `<p class="aviso">${fmt(D.ambiente)}</p>` : ""}`;
+
+  // Filtros
+  const filtro = { tipo: null, crit: null };
+  const fEl = document.getElementById("filtros");
+  const botoes = [`<span>Tipo</span>`].concat(Object.keys(porTipo).map((t) => `<button type="button" data-f="tipo" data-v="${esc(t)}" aria-pressed="false">${esc(TIPOS[t] || t)}</button>`))
+    .concat([`<span style="margin-left:8px">Criticidade</span>`]).concat(ORDEM.filter((c) => porCrit[c]).map((c) => `<button type="button" data-f="crit" data-v="${c}" aria-pressed="false">${CRIT[c]}</button>`));
+  fEl.innerHTML = botoes.join("");
+  fEl.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const f = b.dataset.f, v = b.dataset.v;
+    filtro[f] = filtro[f] === v ? null : v;
+    fEl.querySelectorAll(`button[data-f="${f}"]`).forEach((x) => x.setAttribute("aria-pressed", String(filtro[f] === x.dataset.v)));
+    aplicar();
+  });
+  function aplicar() {
+    sols.forEach((s) => {
+      const ok = (!filtro.tipo || s.tipo === filtro.tipo) && (!filtro.crit || s.criticidade === filtro.crit);
+      document.getElementById(s.id).hidden = !ok;
+      document.getElementById("li-" + s.id).hidden = !ok;
+    });
+  }
+
+  // Índice
+  document.getElementById("indice").innerHTML = `<thead><tr><th>ID</th><th>Situação</th><th>Solicitação</th><th>Tipo</th><th>Criticidade</th><th>Tela</th><th>No vídeo</th></tr></thead><tbody>` +
+    sols.map((s) => `<tr id="li-${esc(s.id)}"><td class="mono">${esc(s.id)}</td><td>${stb(s)}</td><td><a href="#${esc(s.id)}">${esc(s.titulo)}</a></td><td>${badge(s.tipo)}</td><td>${crit(s.criticidade)}</td><td>${esc(s.area || "")}</td><td><span class="mono">${(s.momentos || []).slice(0, 1).map((m) => esc(m.midia + " " + m.t)).join("")}</span>${[...new Set((s.momentos || []).map((m) => m.midia))].map(arq).join("")}</td></tr>`).join("") + `</tbody>`;
+
+  // Solicitações
+  const lista = document.getElementById("lista");
+  lista.innerHTML = sols.map((s) => `
+    <article class="sol" id="${esc(s.id)}">
+      <div class="sol-topo">
+        <h2>${esc(s.titulo)}</h2>
+        <span class="id">${esc(s.id)}</span>${stb(s)}${badge(s.tipo)}${crit(s.criticidade)}${(s.tags || []).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}
+        <button type="button" class="copiar" data-id="${esc(s.id)}">Copiar como tarefa</button>
+      </div>
+      <div class="sol-corpo">
+        <div class="col">
+          ${s.situacao ? `<div class="situacao"><h3>Situação${D.situacao_em ? " em " + esc(D.situacao_em) : ""}</h3><p>${stb(s)}</p><p>${fmt(s.situacao.nota)}</p></div>` : ""}
+          <div class="bloco"><h3>Perfil e caminho na tela</h3>
+            ${s.perfil ? `<p>Perfil: <strong>${fmt(s.perfil)}</strong></p>` : ""}
+            <ol>${(s.caminho || []).map((p) => `<li>${fmt(p)}</li>`).join("")}</ol>
+            ${s.rota ? `<p class="rota">Endereço: <code>${esc(s.rota)}</code></p>` : ""}
+          </div>
+          <div class="bloco"><h3>Onde no vídeo</h3>
+            <div class="momentos">${(s.momentos || []).map((m) => `<span class="momento"><span class="mono">${esc(m.midia)} · ${esc(m.t)}</span><span>${fmt(m.nota)}</span>${arq(m.midia)}</span>`).join("")}</div>
+          </div>
+          ${(s.fala || []).length ? `<div class="bloco"><h3>O que foi dito</h3><blockquote>${s.fala.map((f) => `<p><span class="mono">${esc(f.midia)} ${esc(f.t)}</span>“${esc(f.texto)}”${arq(f.midia)}</p>`).join("")}</blockquote></div>` : ""}
+          <div class="lado">
+            <div class="caixa"><h3>Como está hoje</h3><p>${fmt(s.hoje)}</p></div>
+            <div class="caixa esperado"><h3>O que se espera</h3><p>${fmt(s.esperado)}</p></div>
+          </div>
+          ${(s.aceite || []).length ? `<div class="bloco"><h3>Critério de aceite</h3><ul class="aceite">${s.aceite.map((a) => `<li>${fmt(a)}</li>`).join("")}</ul></div>` : ""}
+          ${s.decisao ? `<div class="decisao"><h3>Decisão pendente</h3><p>${fmt(s.decisao)}</p></div>` : ""}
+          ${s.causa ? `<div class="bloco"><h3>Causa provável</h3><p>${fmt(s.causa)}</p></div>` : ""}
+          ${(s.onde || []).length ? `<div class="bloco"><h3>Onde mexer</h3><ul class="onde">${s.onde.map((o) => `<li><code>${esc(o.arquivo)}</code>${o.nota ? " · " + fmt(o.nota) : ""}</li>`).join("")}</ul></div>` : ""}
+          ${s.observacoes ? `<div class="bloco"><h3>Observações</h3><p>${fmt(s.observacoes)}</p></div>` : ""}
+          <p class="conf">Confiança na interpretação: <b>${esc(s.confianca || "—")}</b>${s.confianca_nota ? ". " + fmt(s.confianca_nota) : ""}${(s.relacionadas || []).length ? ` · Relacionadas: ${s.relacionadas.map((r) => `<a href="#${esc(r)}">${esc(r)}</a>`).join(", ")}` : ""}</p>
+        </div>
+        <div class="col">
+          ${(s.prints || []).map((p, i) => `<figure><button type="button" data-zoom="${esc(s.id)}-${i}" aria-label="Ampliar print"><img src="${esc(p.src)}" alt="${esc(p.legenda)}"></button><figcaption><span class="mono">${esc(p.midia || "")}${p.t ? " · " + esc(p.t) : ""}</span> ${fmt(p.legenda)}${arq(p.midia)}</figcaption></figure>`).join("") || `<p class="vazio">Sem print.</p>`}
+        </div>
+      </div>
+    </article>`).join("");
+
+  // Ampliar print
+  const dlg = document.getElementById("zoom");
+  lista.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-zoom]"); if (!b) return;
+    const img = b.querySelector("img");
+    document.getElementById("zoom-img").src = img.src;
+    document.getElementById("zoom-leg").textContent = b.parentElement.querySelector("figcaption").textContent;
+    dlg.showModal();
+  });
+  dlg.addEventListener("click", () => dlg.close());
+
+  // Copiar como tarefa (markdown para colar num chat de desenvolvimento)
+  function tarefa(s) {
+    const L = [];
+    L.push(`## ${s.id} · ${s.titulo}`, ``, `Tipo: ${TIPOS[s.tipo] || s.tipo} · Criticidade: ${CRIT[s.criticidade] || s.criticidade}${(s.tags || []).length ? " · " + s.tags.join(", ") : ""}`);
+    if (s.perfil) L.push(`Perfil: ${s.perfil}`);
+    L.push(``, `### Caminho na tela`, ...(s.caminho || []).map((p, i) => `${i + 1}. ${p}`));
+    if (s.rota) L.push(``, `Endereço: \`${s.rota}\``);
+    L.push(``, `### Onde no vídeo`, ...(s.momentos || []).map((m) => `- ${m.midia} ${m.t} (\`${nomeArq(m.midia)}\`): ${m.nota}`));
+    if ((s.fala || []).length) L.push(``, `### O que foi dito`, ...s.fala.map((f) => `> ${f.midia} ${f.t} (${nomeArq(f.midia)}): "${f.texto}"`));
+    if ((s.prints || []).length) L.push(``, `### Prints`, ...s.prints.map((p) => `- ${p.midia} ${p.t} (\`${nomeArq(p.midia)}\`): ${p.legenda}`));
+    L.push(``, `### Como está hoje`, s.hoje, ``, `### O que se espera`, s.esperado);
+    if ((s.aceite || []).length) L.push(``, `### Critério de aceite`, ...s.aceite.map((a) => `- [ ] ${a}`));
+    if (s.decisao) L.push(``, `### Decisão pendente`, s.decisao);
+    if (s.causa) L.push(``, `### Causa provável`, s.causa);
+    if ((s.onde || []).length) L.push(``, `### Onde mexer`, ...s.onde.map((o) => `- \`${o.arquivo}\`${o.nota ? ": " + o.nota : ""}`));
+    if (s.observacoes) L.push(``, `### Observações`, s.observacoes);
+    return L.join("\n");
+  }
+  lista.addEventListener("click", async (e) => {
+    const b = e.target.closest(".copiar"); if (!b) return;
+    const s = sols.find((x) => x.id === b.dataset.id);
+    const texto = tarefa(s);
+    try { await navigator.clipboard.writeText(texto); b.textContent = "Copiado"; }
+    catch { const t = document.createElement("textarea"); t.value = texto; b.after(t); t.style.width = "100%"; t.rows = 8; t.select(); b.textContent = "Selecione e copie"; }
+    setTimeout(() => (b.textContent = "Copiar como tarefa"), 2200);
+  });
+
+  // Pendências
+  const pend = D.a_confirmar || [];
+  document.getElementById("pendencias").innerHTML = `<h2 id="h-pend">A confirmar com quem pediu</h2>` +
+    (pend.length ? `<ol>${pend.map((p) => `<li>${p.solicitacao ? `<a href="#${esc(p.solicitacao)}" class="mono">${esc(p.solicitacao)}</a> · ` : ""}${fmt(p.pergunta)}</li>`).join("")}</ol>` : `<p class="vazio">Nada pendente.</p>`);
+
+  // Mídias e transcrições
+  const midias = D.midias || [];
+  document.getElementById("midias").innerHTML = `<h2 id="h-midias">Mídias recebidas</h2>
+    <div class="tabela"><table><thead><tr><th>ID</th><th>Arquivo</th><th>Duração</th><th>Assunto</th><th>md5</th></tr></thead><tbody>
+    ${midias.map((m) => { const orig = midias.find((x) => x.id && x.id === m.copia_de); return `<tr><td class="mono" style="white-space:nowrap">${m.copia_de ? "= " + esc(m.copia_de) : esc(m.id || "—")}</td><td>${esc(m.nome)}</td><td class="mono">${esc(m.copia_de ? orig?.duracao_txt || "" : m.duracao_txt || "")}</td><td>${m.copia_de ? `${m.tipo_copia === "mesmo_conteudo" ? "Mesmo conteúdo" : "Cópia exata"} de <strong>${esc(m.copia_de)}</strong> (${esc(orig?.nome || "")}): ${m.tipo_copia === "mesmo_conteudo" ? "bytes diferentes, mas vídeo e áudio decodificados iguais" : "mesmos bytes, mesmo vídeo e mesmo áudio"}. Tudo o que o relatório cita em ${esc(m.copia_de)} vale para este arquivo.` : fmt(m.assunto || "")}${m.provavel_copia_de ? `<br><span class="tag" style="display:inline-block;margin-top:4px">Provável cópia recomprimida de ${esc(m.provavel_copia_de)}: quadros ${esc(m.semelhanca_quadros ?? "—")}, áudio ${esc(m.correlacao_audio ?? "—")}</span>` : ""}</td><td class="mono" style="font-size:11px;color:var(--muted)">${esc((m.md5 || "").slice(0, 10))}</td></tr>`; }).join("")}
+    </tbody></table></div>
+    ${midias.filter((m) => m.transcricao).map((m) => `<details><summary>Transcrição de ${esc(m.id)} <span class="mono" style="font-weight:400;color:var(--muted)">(${esc(m.duracao_txt || "")})</span></summary><pre>${esc(m.transcricao)}</pre></details>`).join("")}`;
+})();
+</script>
