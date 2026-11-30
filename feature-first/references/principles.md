@@ -1,6 +1,24 @@
 # Princípios — aprofundamento
 
-Este arquivo expande cada princípio do SKILL.md com exemplos, trade-offs e embasamento na literatura 2026 sobre desenvolvimento assistido por IA.
+Este arquivo expande cada princípio do SKILL.md com exemplos, trade-offs e embasamento na literatura 2026 sobre desenvolvimento assistido por IA. Leia a seção do princípio que você precisa aprofundar.
+
+## Índice
+
+- Contexto teórico
+- 1. Co-location radical
+- 2. Reúso primeiro; Regra do 3 só para o novo e incerto
+- 3. A camada comum é especialista nomeado
+- 4. Módulo nunca importa módulo
+- 5. Consuma o módulo pela API pública
+- 6. Enforcement no build
+- 7. Deleção como teste
+- 8. MODULE.md por módulo
+- 9. AGENTS.md na raiz
+- 10. Contratos explícitos
+- 11. Orçamento de contexto
+- 12. Scaffold como script
+- 13. Nomes que falam
+- Fontes consultadas
 
 ## Contexto teórico
 
@@ -95,7 +113,7 @@ São **dois movimentos distintos** que costumam ser confundidos:
 
 **Racionalizar a promoção — óbvio vs. especulativo.** A grande dificuldade é decidir *quando* algo vira comum:
 - **Obviamente comum:** DB, log, HTTP, auth. Você sabe de antemão que toda feature vai precisar. → vai para a camada comum **desde a 1ª feature**, sem esperar.
-- **Especulativamente comum:** um módulo de cálculo, por exemplo. A 1ª feature que o escreve **não tem como saber** que outras features vão precisar dele. → fica **dentro da feature** até a 2ª/3ª aparecer; aí a Regra do 3 o promove. Promover na 1ª é adivinhação.
+- **Especulativamente comum:** um módulo de cálculo, por exemplo. A 1ª feature que o escreve **não tem como saber** que outras features vão precisar dele. Ele fica **dentro da feature** até a 2ª/3ª aparecer. Aí a Regra do 3 o promove. Promover na 1ª é adivinhação.
 
 **Por que o nome importa tanto:** pasta com nome genérico é convite a acumular tudo. Pasta com nome específico ("http_client", "geo") força a pergunta "isso é de http? de geo?". Se não é, vai pra outro lugar — ou fica no módulo. (O **nome da camada** em si — `shared/`, `core/`, `infra/` — é convenção do projeto e não está em questão aqui; o que se bane são pastas-*capacidade* genéricas *dentro* dela.)
 
@@ -221,7 +239,7 @@ Processa carrinho → pedido → pagamento.
 - Não calcula frete — `shipping_calc` faz via RPC (contrato `ShippingQuote`).
 ```
 
-**Por que funciona tão bem com IA:** agente carrega `MODULE.md` (50 linhas ≈ 500 tokens) e já sabe: o que o módulo faz, por onde entrar, o que pode e não pode tocar. Sem `MODULE.md`, agente precisa abrir 5-10 arquivos e deduzir — 10x mais tokens, mais chance de erro.
+**Por que funciona tão bem com IA:** o agente carrega `MODULE.md` (50 linhas ≈ 500 tokens). Ele já sabe o que o módulo faz, por onde entrar e o que pode tocar. Sem `MODULE.md`, o agente abre 5-10 arquivos e deduz. Isso custa 10x mais tokens e aumenta o risco de erro.
 
 ## 9. AGENTS.md na raiz
 

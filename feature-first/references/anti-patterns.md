@@ -196,7 +196,7 @@ Problemas comuns que aparecem na adoção do padrão, com sintoma, por que é ru
 
 **Correção:**
 - Recriar um agente próprio dentro de `b`. Duplicação de lógica de feature é barata e correta.
-- Se, com o tempo, 3 features tiverem um agente quase idêntico que é na verdade uma *capacidade transversal* (não regra de negócio), aí sim promova a parte genérica para a camada comum (Regra do 3) — deixando a regra de negócio em cada feature.
+- Com o tempo, 3 features podem ter um agente quase idêntico que é uma *capacidade transversal* (não regra de negócio). Aí promova a parte genérica para a camada comum (Regra do 3). Deixe a regra de negócio em cada feature.
 
 ## 14. Reescrever capacidade que já existe
 
@@ -215,7 +215,7 @@ Problemas comuns que aparecem na adoção do padrão, com sintoma, por que é ru
 
 **Sintoma:** `from modulo.interno_privado import _coisa` — importar um arquivo/símbolo que o módulo **não pretende** expor, só porque você precisa de um pedaço dele.
 
-**Não confundir com uso legítimo de submódulo público:** se o módulo *projetou* `provider`/`fallback`/etc. como entradas públicas (reexportadas, documentadas, sem prefixo `_`), usá-las é **correto** — elas são a interface, mesmo sendo arquivos. A violação é passar por cima da interface *pretendida*. Cabe ao agente distinguir um do outro para não gerar acoplamento incorreto.
+**Não confunda com o uso legítimo de submódulo público.** Se o módulo *projetou* `provider`/`fallback`/etc. como entradas públicas (reexportadas, documentadas, sem prefixo `_`), usá-las é **correto**: elas são a interface, mesmo sendo arquivos. A violação é passar por cima da interface *pretendida*. Distinga um caso do outro, para não gerar acoplamento incorreto.
 
 **Por que é ruim:**
 - Acopla a feature à *implementação privada* do módulo. O dono refatora o interno (direito dele — é privado) e sua feature quebra sem aviso.

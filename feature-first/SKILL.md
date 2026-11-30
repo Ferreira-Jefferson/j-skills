@@ -1,15 +1,15 @@
 ---
 name: feature-first
-description: Esta skill deve ser usada quando o usuário quiser "iniciar um novo projeto", "estruturar um projeto para IA", "arquitetura para desenvolvimento com agentes", "evitar over-engineering", "vertical slice", "feature-sliced", "screaming architecture", "modular monolith", "arquitetura que reduza custo de tokens", "organizar código por funcionalidade", "package by feature", ou perguntar como montar um codebase onde agentes de IA trabalhem com menos erros e menos custo. É agnóstica de stack (Python, TS/JS, Go, Rust, Java). Estabelece módulos por feature, kernel compartilhado enxuto, enforcement de fronteiras no build, e convenções IA-friendly (AGENTS.md na raiz, MODULE.md por módulo, co-location radical) que reduzem o contexto necessário por tarefa e impedem quebra cruzada entre features. Aplicável em projetos novos e em migrações de projetos existentes que viraram monolito bagunçado ou clean architecture ritualística.
+description: Define uma arquitetura por feature (vertical slice) com camada comum enxuta, fronteiras verificadas no build e convenções para agentes de IA (AGENTS.md na raiz, MODULE.md por módulo). Use ao iniciar um projeto, estruturar um codebase para trabalho com IA, migrar um monolito bagunçado ou uma clean architecture ritualística, ou evitar over-engineering. Gatilhos: "vertical slice", "feature-sliced", "screaming architecture", "modular monolith", "package by feature", "organizar código por funcionalidade", "reduzir custo de tokens". Agnóstica de stack (Python, TS/JS, Go, Rust, Java).
 ---
 
 # Feature-First Architecture
 
-Organizar código em **slices verticais por feature**, com uma **camada comum enxuta** para capacidades genuinamente compartilhadas — infra (DB, log, HTTP) **e** especialistas transversais (cálculo, datas, geo) — e **fronteiras verificadas no build**. Otimiza para o padrão de trabalho de agentes de IA: pouco contexto por tarefa, baixo raio de quebra, deleção barata.
+Organize o código em **slices verticais por feature**. Mantenha uma **camada comum enxuta** para o que é genuinamente compartilhado: infra (DB, log, HTTP) **e** especialistas transversais (cálculo, datas, geo). Verifique as **fronteiras no build**. O padrão serve ao trabalho de agentes de IA: pouco contexto por tarefa, baixo raio de quebra, deleção barata.
 
 > **Sobre nomes de pasta — esta skill NÃO impõe nomes.** A "camada comum" se chama `shared/` em um projeto, `core/` em outro, `infra/` ou `lib/` em outro. Em projeto novo você escolhe um nome; em projeto existente você **descobre e respeita** a convenção que já está lá — nunca cria uma pasta nova concorrente. Ao longo deste documento, `shared/` e `modules/` são apenas **nomes de exemplo**: leia-os como "a camada comum" e "as features". A regra é sempre sobre o *papel* da pasta, nunca sobre o nome.
 
-Herda da literatura: *Vertical Slice Architecture* (Jimmy Bogard), *Screaming Architecture* (Robert C. Martin), *Feature-Sliced Design* (FSD), *Modular Monolith* (Kamil Grzybek), *Package by Feature*. A síntese aqui é orientada ao padrão 2026 de desenvolvimento assistido por IA.
+Herda da literatura: *Vertical Slice Architecture* (Jimmy Bogard), *Screaming Architecture* (Robert C. Martin), *Feature-Sliced Design* (FSD), *Modular Monolith* (Kamil Grzybek), *Package by Feature*. A síntese aqui segue o padrão 2026 de desenvolvimento assistido por IA.
 
 ## Quando usar
 
@@ -24,25 +24,25 @@ Herda da literatura: *Vertical Slice Architecture* (Jimmy Bogard), *Screaming Ar
 - Sistemas com compartilhamento de domínio genuinamente forte entre features (raro — primeiro investigar se é real ou preguiça de decidir fronteira)
 - Equipes 10+ sem disciplina mínima e sem enforcement automatizado
 
-## Ideia central em 3 frases
+## Ideia central em 4 regras
 
-1. **Cada feature do produto é uma pasta independente** que contém tudo que é *próprio dela* — UI, domínio, handlers, testes, migrations, fixtures. **Lógica de feature nunca é emprestada de outra feature.**
+1. **Cada feature do produto é uma pasta independente** que contém tudo que é *próprio dela* — UI, domínio, handlers, testes, migrations, fixtures. **Uma feature nunca empresta lógica de outra feature.**
 2. **A camada comum guarda capacidades compartilhadas e não-opinadas** — infra (DB, log, HTTP, fila, auth) e especialistas transversais (cálculo, datas, geo) — **nunca** regra de negócio de feature.
-3. **Reusar o especialista que já existe, não reescrever.** Antes de implementar uma capacidade, descubra o que o projeto já tem de comum e use. Reescrever uma capacidade existente é tão errado quanto duplicar *lógica de feature* é certo.
-4. **Módulo nunca importa módulo.** Importar da camada comum é correto e encorajado; importar de *outra feature* é proibido e o build rejeita. Coordenação entre features passa por contrato/evento.
+3. **Reusar o especialista que já existe, não reescrever.** Antes de implementar uma capacidade, descubra o que o projeto já tem de comum e use. Não reescreva uma capacidade existente. Duplicar *lógica de feature* é certo.
+4. **Módulo nunca importa módulo.** Importe da camada comum: é correto e encorajado. Não importe de *outra feature*: o build rejeita. Coordenação entre features passa por contrato/evento.
 
 ## Princípios (com o porquê)
 
 ### 1. Co-location radical
 Tudo da feature fica na pasta da feature: handlers, UI, domínio, testes, migrations, fixtures, tipos. Nada de `tests/` na raiz espelhando `src/`, nada de `types/` global.
-**Por quê:** agente abrindo a task "mudar tela de teatro" precisa de 1 pasta em contexto, não 8 pastas espalhadas. Reduz tokens e impede que um arquivo-espelho seja esquecido.
+**Por quê:** agente abrindo a task "mudar tela de teatro" precisa de 1 pasta em contexto, não 8 pastas espalhadas. Reduz tokens e evita que alguém esqueça um arquivo-espelho.
 
 ### 2. Reúso primeiro; Regra do 3 só para o que é novo e incerto
 Dois movimentos **distintos** — não confunda:
 - **Consumir o que já existe:** se a capacidade já está na camada comum (DB, log, cliente de LLM…), a feature nº1 usa **no dia 1**. Não há espera nem "regra do 3" — reúso de especialista existente é sempre imediato.
-- **Promover algo novo:** quando *você* cria uma capacidade que talvez sirva a outras features, **não promova na 2ª amostra**. Duplicação entre 2 features é tolerada; só na **3ª ocorrência** o candidato sobe para a camada comum.
+- **Promover algo novo:** quando *você* cria uma capacidade que talvez sirva a outras features, **não promova na 2ª amostra**. Tolere a duplicação entre 2 features. Só na **3ª ocorrência** o candidato sobe para a camada comum.
 
-**Por quê:** duplicação barata > abstração errada. Com 2 amostras você chuta a forma do abstrato; só com 3 você conhece a forma certa. Mas isso vale **apenas para o incerto** — capacidade obviamente comum (ver Princípio 3) não precisa de 3 provas, e o que já existe **nunca** se reescreve.
+**Por quê:** duplicação barata vale mais que abstração errada. Com 2 amostras você chuta a forma do abstrato. Com 3 você conhece a forma certa. Isso vale **só para o incerto**. A capacidade obviamente comum (ver Princípio 3) não precisa de 3 provas. O que já existe **nunca** se reescreve.
 
 ### 3. A camada comum é especialista nomeado — não "utils", não regra de negócio
 O critério para algo morar na camada comum **não é "é infra?"**. É: *"é uma capacidade **nomeada, de propósito único, não-específica de nenhuma feature**, que mais de uma feature precisa?"*. Passam: DB, logger, HTTP client, cliente de LLM, fila, auth (infra) **e** especialistas transversais que *não* são infra — um módulo de cálculo, de formatação de datas, de geo. **Não** passam: regra de negócio de feature, e pastas-lixeira de nome genérico (`utils/`, `common/`, `helpers/`, `misc/`).
@@ -51,36 +51,39 @@ O critério para algo morar na camada comum **não é "é infra?"**. É: *"é um
 - **Obviamente comum** (DB, log, HTTP, auth): vai para a camada comum **desde já** — toda feature vai precisar, não há o que esperar.
 - **Especulativamente comum** (aquele módulo de cálculo): a 1ª feature **não tem como saber** que será transversal. Fica **dentro da feature** até a 2ª/3ª precisar — aí a Regra do 3 promove.
 
-**Por quê:** nomes genéricos viram lixeira (em 2 anos `utils/` tem 400 funções órfãs); nome específico (`http_client/`, `geo/`) força decisão consciente. E separar óbvio de especulativo evita os dois erros opostos: reescrever infra que já existe, e promover cedo demais algo que ainda nem se sabe se é comum.
+**Por quê:** nomes genéricos viram lixeira (em 2 anos `utils/` tem 400 funções órfãs). Nome específico (`http_client/`, `geo/`) força uma decisão consciente. Separar óbvio de especulativo evita dois erros opostos:
+- reescrever infra que já existe;
+- promover cedo demais algo que talvez não seja comum.
 
 ### 4. Módulo nunca importa módulo — mas *usar a camada comum é encorajado*
 Distinga **usar** de **acoplar**:
 - **Usar/chamar a camada comum** (o cliente de LLM, o logger, o DB) é **correto e desejável** — é exatamente para isso que ela existe. O medo de acoplar **não** pode virar desculpa para reescrever infra.
-- **Acoplar a outra feature** — importar código *interno* de outra feature — é **proibido**, verificado no build.
+- **Acoplar a outra feature** — importar código *interno* de outra feature — é **proibido**: o build verifica.
 
-Caso clássico do que **não** fazer: a feature `a` tem um "agente B"; a feature `b` precisa de algo parecido. **Não** importe o agente da feature `a` por similaridade superficial — **recrie dentro de `b`**. Duas features que parecem iguais hoje evoluem em ritmos diferentes amanhã; o empréstimo prende uma à outra.
+Caso clássico do que **não** fazer: a feature `a` tem um "agente B" e a feature `b` precisa de algo parecido. **Não** importe o agente da feature `a` por similaridade superficial. **Recrie dentro de `b`**. Duas features parecidas hoje evoluem em ritmos diferentes amanhã. O empréstimo prende uma à outra.
 
-Se `park/` parece precisar de algo de `theater/`, três opções nessa ordem:
-(a) não precisa mesmo — duplicar dentro de `park/`;
-(b) é capacidade genuinamente transversal — extrair para a camada comum (Regra do 3, ou já se for óbvia);
-(c) é coordenação, não reúso de código — comunicar via evento/contrato.
-Import direto entre features é proibido e o build falha.
+Se `park/` parece precisar de algo de `theater/`, escolha nesta ordem:
+- (a) Não precisa mesmo: duplique dentro de `park/`.
+- (b) É capacidade genuinamente transversal: extraia para a camada comum (Regra do 3, ou já, se for óbvia).
+- (c) É coordenação, não reúso de código: comunique via evento/contrato.
+
+O build falha em import direto entre features.
 **Por quê:** import cruzado é como a arquitetura morre. Um import hoje vira 20 em 6 meses e o grafo fica ilegível. IA é especialmente propensa a criar esses imports em nome de "reusar". Enforcement mata isso na raiz.
 
 ### 5. Consuma o módulo pela API pública; estenda-o ou crie no slice quando faltar
 Um módulo — de feature **ou** da camada comum — é **uma capacidade com uma superfície pública**, e você consome *essa superfície*. O que conta como "público" é o que o **módulo decide expor**, e isso varia:
 - **Módulo fechado:** um `__init__`/índice reexporta tudo; consuma só a fachada.
-- **Módulo com várias entradas públicas:** ele expõe submódulos/arquivos *destinados* a uso direto (ex: `core.llm/provider`, `core.llm/fallback`). Usar esses arquivos é **correto** — eles *são* a interface pública, mesmo sendo arquivos. No fim, o módulo é a pasta; o que importa é o que ela pretende expor.
+- **Módulo com várias entradas públicas:** ele expõe submódulos/arquivos *destinados* a uso direto (ex: `core.llm/provider`, `core.llm/fallback`). Usar esses arquivos é **correto**: eles *são* a interface pública, mesmo sendo arquivos. O módulo é a pasta, e vale o que ela pretende expor.
 
-O proibido é **passar por cima da interface pretendida** e puxar um *interno privado* só porque você precisa de um pedaço. **Cabe ao agente descobrir qual é a interface pública** (o que `__init__`/`__all__` exporta, convenções de nome `_privado`, o `MODULE.md`, a estrutura de submódulos) e usar por ali — nunca assumir.
+É proibido **passar por cima da interface pretendida** e puxar um *interno privado* por precisar de um pedaço. **Descubra qual é a interface pública** e use por ali. Nunca assuma. Procure em: o que `__init__`/`__all__` exporta, convenções de nome `_privado`, o `MODULE.md`, a estrutura de submódulos.
 
-Puxar um interno **privado** é um **sintoma**: ou seu uso está errado (a capacidade já existe na superfície pública — procure de novo), ou o módulo está errado (deveria expor isso e não expõe → corrija *no módulo*).
+Puxar um interno **privado** é um **sintoma**. Ou o seu uso está errado (a capacidade já existe na superfície pública: procure de novo). Ou o módulo está errado (deveria expor isso e não expõe: corrija *no módulo*).
 
 Quando o especialista **não fornece** o que a feature precisa, dois caminhos:
 - **(a) A capacidade pertence ao módulo** → expanda a **API pública** de forma **não-quebrante** (adicionar, nunca alterar assinatura existente). Ex: roteamento de custo por produto é responsabilidade do cliente de LLM → adicionar *nele*.
 - **(b) A capacidade é específica da feature** → implemente **no próprio slice**, consumindo a API pública do módulo. Não enfie código de feature dentro do módulo comum.
 
-**Teste (a) vs (b):** "isto usa o *interior* do módulo, ou só **orquestra** o público dele?" Se só orquestra o público (ex: um fan-out/batch sobre uma função pública) e só esta feature precisa → é (b), vive no slice.
+**Teste (a) vs (b):** "isto usa o *interior* do módulo, ou só **orquestra** o público dele?" Se só orquestra o público (ex: um fan-out/batch sobre uma função pública) e só esta feature precisa, é (b) e vive no slice.
 **Por quê:** o contrato público é a fronteira estável e testável. Puxar arquivo interno acopla a feature à *implementação* do módulo — qualquer refactor interno quebra a feature silenciosamente.
 
 ### 6. Fronteiras verificadas pelo build, não pelo code review
@@ -92,7 +95,11 @@ Remover uma feature precisa ser `rm -rf modules/<feature>/` + 1 linha do registr
 **Por quê:** features morrem o tempo todo. Arquitetura que não suporta deleção barata vira cemitério de código zumbi. É a validação operacional de que o acoplamento é de fato baixo.
 
 ### 8. Cada módulo tem um MODULE.md
-No topo da pasta, arquivo curto (~30-60 linhas) com: propósito, entry points, dependências de `shared/`, tabelas/coleções possuídas, contratos publicados/consumidos.
+No topo da pasta, crie um arquivo curto (~30-60 linhas). Inclua:
+- propósito e entry points;
+- dependências de `shared/`;
+- tabelas/coleções que o módulo controla;
+- contratos publicados e consumidos.
 **Por quê:** agente abrindo o módulo lê 1 arquivo e entende o módulo inteiro sem ler todo o código. Economia de milhares de tokens por task. Template em [assets/module-template/MODULE.md](assets/module-template/MODULE.md).
 
 ### 9. Um AGENTS.md na raiz
@@ -178,9 +185,9 @@ Preferir pasta plana dentro do módulo. Reintroduzir camadas (`application/`, `d
 ## Workflow — adicionar feature num projeto que já usa esta arquitetura
 
 1. `./scripts/scaffold_module.sh <nova_feature>`
-2. **Levantar o ferramental comum antes de codar** (este é o sentido preferido): leia o índice de especialistas da camada comum no `AGENTS.md` e veja o que já existe. *Depois* liste o que a feature precisa e cruze — reuse os especialistas existentes; só escreva o que é *próprio* da feature. Se notar uma capacidade obviamente transversal que ainda não existe (ex: DB), crie-a já na camada comum.
+2. **Levante o ferramental comum antes de codar.** Leia o índice de especialistas da camada comum no `AGENTS.md`. *Depois* liste o que a feature precisa e cruze com o índice. Reuse os especialistas existentes. Escreva só o que é *próprio* da feature. Se faltar uma capacidade obviamente transversal (ex: DB), crie-a já na camada comum.
 3. Editar `MODULE.md` — propósito, entry points, deps (incl. quais especialistas comuns consome).
-4. Implementar. Nada fora da pasta muda, exceto: registrar rota/tela no router raiz (1 linha) e, se publicar evento novo, adicionar o contrato em `shared/contracts/`.
+4. Implemente. Nada fora da pasta muda, com duas exceções: registrar rota/tela no router raiz (1 linha) e, para evento novo, adicionar o contrato em `shared/contracts/`.
 5. Rodar lint de fronteiras — deve passar.
 6. Commit escopado no módulo.
 
@@ -189,7 +196,7 @@ Preferir pasta plana dentro do módulo. Reintroduzir camadas (`application/`, `d
 1. Listar features reais do produto (telas, fluxos, jobs).
 2. **Identificar a camada comum que já existe** (pode se chamar `core/`, `lib/`, `infra/`…). Infra e especialistas transversais entram *nela*; não crie uma `shared/` nova concorrente.
 3. Para cada feature, criar `modules/<feature>/` e mover os arquivos de `controllers/`, `services/`, `repositories/`, `domain/` que pertencem a ela.
-4. **Duplicar** *lógica de feature* que antes era "reusada por acidente" entre features — não abstrair ainda. **Mas** capacidade genuinamente transversal que já existe na camada comum continua sendo *reusada*, não duplicada.
+4. **Duplicar** *lógica de feature* que antes era "reusada por acidente" entre features — não abstrair ainda. **Mas** reuse a capacidade genuinamente transversal que já existe na camada comum. Não duplique.
 5. Promover para a camada comum só capacidade comprovadamente comum (3+ módulos), ou a que for obviamente infra.
 6. Ativar enforcement gradual — começar com warning, depois error.
 7. Deletar as pastas da arquitetura antiga quando vazias.
@@ -201,7 +208,7 @@ Ver [references/anti-patterns.md](references/anti-patterns.md) para armadilhas c
 Detalhe em [references/ai-optimization.md](references/ai-optimization.md). Sumário:
 
 - **AGENTS.md na raiz** — primeiro arquivo que o agente lê; descreve layout + comandos + convenções
-- **MODULE.md por módulo** — entry point cognitivo; agente lê 50 linhas em vez de o módulo inteiro
+- **MODULE.md por módulo** — entry point cognitivo: o agente lê 50 linhas em vez do módulo inteiro
 - **Co-location** — tarefa = 1 pasta = menos tokens, menos chance de quebra
 - **Nomes que falam** — módulo auto-documentado dispensa grep
 - **Scripts de scaffold** — garantem que agente não invente o esqueleto
@@ -235,11 +242,11 @@ Catálogo completo em [references/anti-patterns.md](references/anti-patterns.md)
 - [ ] `AGENTS.md` existe e explica layout, convenções, comandos
 - [ ] `AGENTS.md` lista os **especialistas disponíveis na camada comum** (o "ferramental" que features devem reusar)
 - [ ] `modules/` tem ≥ 1 feature; cada uma com `MODULE.md`
-- [ ] A camada comum só tem **especialistas nomeados** (infra + transversais); sem `utils/`/`common/` e sem regra de negócio de feature
-- [ ] Capacidades comuns são **reusadas**, não reescritas a cada feature
+- [ ] A camada comum só tem **especialistas nomeados** (infra e transversais). Sem `utils/`/`common/` e sem regra de negócio de feature
+- [ ] Cada feature **reusa** as capacidades comuns e não as reescreve
 - [ ] Nenhuma feature importa lógica *interna* de outra feature (nada de "agente emprestado")
-- [ ] Módulos/especialistas são consumidos pela **API pública**, nunca por um arquivo interno solto
-- [ ] Capacidade que faltava virou **expansão não-quebrante do módulo** (se é dele) ou **código no slice** (se é da feature) — nunca um arquivo de feature dentro do módulo comum
+- [ ] Cada feature consome módulos e especialistas pela **API pública**, nunca por um arquivo interno solto
+- [ ] A capacidade que faltava virou **expansão não-quebrante do módulo** (se é dele) ou **código no slice** (se é da feature). Nunca virou arquivo de feature dentro do módulo comum
 - [ ] Linter de fronteiras configurado e falhando no CI em violação
 - [ ] Script de scaffold de módulo existe e funciona
 - [ ] Teste mental: deletar qualquer feature é `rm -rf` + 1 linha?

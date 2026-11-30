@@ -200,9 +200,9 @@ Rodar no CI como parte dos testes.
 
 ## Política de escape hatch
 
-**Padrão: não permitir bypass do linter.** Adicionar `# noqa`, `eslint-disable`, `@SuppressWarnings` em violação de fronteira é sinal de que:
-(a) a fronteira está errada e deve ser revisada, ou
-(b) o caso é uma orquestração que deveria virar evento/contrato.
+**Padrão: não permita bypass do linter.** Um `# noqa`, `eslint-disable` ou `@SuppressWarnings` numa violação de fronteira indica um destes casos:
+(a) a fronteira está errada: revise-a;
+(b) o caso é uma orquestração: transforme-a em evento/contrato.
 
 Se usar bypass for inevitável em algum ponto, tratar como *tech debt* rastreado — nunca como solução normal.
 
