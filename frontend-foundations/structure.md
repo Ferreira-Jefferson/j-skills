@@ -2,6 +2,15 @@
 
 > Árvore completa, **responsabilidade de cada pasta** e regras de importação. Use quando estiver em dúvida sobre onde colocar um arquivo.
 
+## Índice
+
+- Árvore completa
+- Responsabilidade de cada pasta
+- Fluxo de dependência (acíclico)
+- Tests mirror structure
+- Design System (tokens em `index.css`)
+- Onde colocar cada coisa (FAQ)
+
 ## Árvore completa
 
 ```
@@ -204,7 +213,7 @@ Não existe "padrão moderno é dark". Cada esquema serve a um tipo de aplicaç�
 | App genérico com público amplo, perfis variados, sem dominante claro | **System-adaptive** — respeite `prefers-color-scheme` do SO; ofereça override do usuário |
 | Marca forte com identidade clara (uma cor de fundo é parte da marca) | **Esquema único** alinhado à marca — não force dual-theme |
 
-**Quando dual-theme (light + dark coexistindo):** só se houver demanda real (usuários alternam) e budget para testar AMBOS contrastes WCAG AA, AMBOS estados em screenshots de QA, AMBAS variantes em imagens/ilustrações. Dual-theme dobra o custo de design e teste. Não adote por "ficaria legal".
+**Quando dual-theme (light + dark coexistindo):** adote só com demanda real (usuários alternam). Reserve budget para testar os dois lados: contraste WCAG AA, screenshots de QA e variantes de imagens/ilustrações. Dual-theme dobra o custo de design e teste. Não adote por "ficaria legal".
 
 **Acessibilidade em qualquer esquema:** contraste mínimo WCAG AA (4.5:1 para texto, 3:1 para UI grande). Texto cinza-claro sobre fundo cinza-escuro tipicamente falha — meça com ferramenta, não chute.
 

@@ -2,6 +2,18 @@
 
 > **Objetivo:** produzir um **relatório de saúde do frontend** com diagnóstico objetivo, severidades, e plano de ação priorizado. Use este playbook quando o usuário pedir "avalie meu frontend", "quais problemas tenho", "vale refatorar", ou similar.
 
+## Índice
+
+- Como executar a auditoria
+- Etapa 1 — Discovery silenciosa
+- Etapa 2 — Métricas objetivas
+- Etapa 3 — Diagnóstico qualitativo
+- Etapa 4 — Priorização
+- Etapa 5 — Relatório (template)
+- Modo rápido (audit express)
+- Regras da auditoria
+- Quando entregar o relatório
+
 ## Como executar a auditoria
 
 Siga as 5 etapas **em ordem**. Cada uma produz artefatos que alimentam a próxima.

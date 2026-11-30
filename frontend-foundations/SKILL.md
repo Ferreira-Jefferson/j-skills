@@ -1,12 +1,11 @@
 ---
 name: frontend-foundations
 description: >
-  Estabelece fundações de qualidade para projetos frontend desde o começo.
-  Princípios, estrutura de diretórios, regras de estilo, estratégia de testes,
-  templates acionáveis e anti-padrões a evitar. Invocar ao iniciar novo projeto
-  frontend, ao auditar um existente, ao pedir "boas práticas React/Vue/Svelte",
-  "como organizar frontend", "estabelecer arquitetura frontend", "setup de projeto",
-  ou antes de escrever a primeira task de UI de uma feature.
+  Estabelece fundações de qualidade para projetos frontend: princípios, estrutura de
+  diretórios, regras de estilo, estratégia de testes, templates e anti-padrões. Use ao
+  iniciar um projeto frontend, ao auditar um existente e antes da primeira task de UI de
+  uma feature. Use também ao pedir "boas práticas React/Vue/Svelte", "como organizar
+  frontend", "arquitetura frontend" ou "setup de projeto", mesmo sem citar a skill.
 version: 1.1.0
 date: 2026-05-24
 user-invocable: true
@@ -16,7 +15,7 @@ user-invocable: true
 
 > **Princípio central:** frontend de qualidade é **boring**. Nenhuma das regras abaixo é inovadora. O que distingue bom frontend de legado é aplicar o trivial com **disciplina**. Quando disciplina falha, a dívida acumula invisivelmente até virar uma página de 878 LOC com cobertura de 5%.
 
-Esta skill é um **manual operacional**, não um tutorial. Use os arquivos referenciados quando precisar do detalhe; a SKILL.md dá o overview para decidir.
+Esta skill é um **manual operacional**, não um tutorial. Use os arquivos referenciados quando precisar do detalhe. A SKILL.md dá o overview para decidir.
 
 ## Dois casos de uso primários
 
@@ -125,11 +124,11 @@ Detalhe em [structure.md](structure.md).
 
 ## Regras absolutas desta skill
 
-1. **Nada de "vamos padronizar depois".** Depois = nunca. Padronize antes do 3º componente similar ser escrito.
+1. **Nada de "vamos padronizar depois".** Depois = nunca. Padronize antes de escrever o 3º componente similar.
 2. **Nenhum arquivo de código acima de 250 LOC sem justificativa em ADR.**
 3. **Zero hex/rgba hardcoded fora de `index.css` ou `lib/colors`.**
 4. **Zero `any` injustificado.**
 5. **Zero `console.log` em código de produção.** Warnings/erros intencionais = `console.warn` / `console.error` com justificativa inline.
 6. **Test-first não é opcional** — se você está escrevendo componente sem um teste esboçado, pare.
 7. **Antes de criar, busque.** Sempre verifique `ui/`, `domain/`, `hooks/`, `lib/` antes de reinventar.
-8. **Esquema de cores é decisão, não default.** Antes de qualquer token, escolha entre light / dark / system-adaptive / monocromático de marca com base no **tipo de aplicação, público, contexto de uso e convenção do setor** — não em gosto pessoal nem em "moderno é dark". Médico/jurídico/leitura longa/e-commerce → tipicamente light. Dev tools/edição de mídia/consumo noturno → tipicamente dark. Documente em ADR. Rubrica em [structure.md § Escolhendo o esquema](structure.md#escolhendo-o-esquema-light--dark--system-adaptive).
+8. **Esquema de cores é decisão, não default.** Antes de qualquer token, escolha entre light, dark, system-adaptive e monocromático de marca. Baseie a escolha no **tipo de aplicação, público, contexto de uso e convenção do setor**, não em gosto pessoal nem em "moderno é dark". Médico/jurídico/leitura longa/e-commerce → tipicamente light. Dev tools/edição de mídia/consumo noturno → tipicamente dark. Documente em ADR. Rubrica em [structure.md § Escolhendo o esquema](structure.md#escolhendo-o-esquema-light--dark--system-adaptive).
