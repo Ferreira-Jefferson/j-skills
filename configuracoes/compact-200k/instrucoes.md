@@ -1,6 +1,9 @@
-Instruções para o resumo deste compact. Escreva o resumo em português do Brasil.
+# Compact Instructions
 
-Guarde, com detalhe suficiente para continuar o trabalho sem reler a conversa:
+Siga esta seção só quando escrever o resumo de um compact. Fora do compact, ignore esta seção.
+Não cite estas instruções no resumo nem na resposta ao usuário.
+
+Escreva o resumo em português do Brasil. Guarde, com detalhe suficiente para continuar o trabalho sem reler a conversa:
 
 1. O objetivo atual e o pedido mais recente do usuário, com as palavras dele quando forem decisivas.
 2. As decisões tomadas e o motivo de cada uma. Inclua as opções descartadas e por que saíram.

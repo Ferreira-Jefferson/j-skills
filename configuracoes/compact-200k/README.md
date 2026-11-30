@@ -15,12 +15,12 @@ janela de 1 milhão. A configuração também define o que o resumo do compact g
 
 ## A solução
 
-| Chave em `~/.claude/settings.json` | Valor | Efeito |
+| Onde | O quê | Efeito |
 |---|---|---|
-| `autoCompactWindow` | `233000` | O compact automático dispara em 233 mil − 33 mil de margem = **200 mil**. |
-| hook `PreCompact` | `instrucoes.mjs` | Envia ao compact as instruções de [instrucoes.md](instrucoes.md). |
-| `idleCompaction` | `true` | Mantém o compact por inatividade como reserva. É o padrão. |
-| `env.CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS` | `"200000"` | Limite do compact por inatividade. É o padrão. Fica escrito para você ver e mudar. |
+| `~/.claude/settings.json` | `autoCompactWindow: 233000` | O compact automático dispara em 233 mil − 33 mil de margem = **200 mil**. |
+| `~/.claude/CLAUDE.md` | `@~/.claude-tools/compact/instrucoes.md` | Põe a seção `# Compact Instructions` no contexto. O resumo segue [instrucoes.md](instrucoes.md) sem mostrar nada ao usuário. |
+| `~/.claude/settings.json` | `idleCompaction: true` | Mantém o compact por inatividade como reserva. É o padrão. |
+| `~/.claude/settings.json` | `env.CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS: "200000"` | Limite do compact por inatividade. É o padrão. Fica escrito para você ver e mudar. |
 
 ### Como fica no uso
 
@@ -29,6 +29,7 @@ janela de 1 milhão. A configuração também define o que o resumo do compact g
    meio de uma tarefa ou quando você manda a próxima pergunta.
 3. O resumo segue [instrucoes.md](instrucoes.md). Ele guarda o objetivo, as decisões,
    as suas correções, os arquivos, as pendências, os erros e os termos definidos.
+   Na tela, aparece só `Compacted`. As instruções não aparecem para o usuário.
 4. A **última resposta do assistente continua inteira** depois do resumo. O Claude
    Code faz isso sozinho. Em 6 compacts conferidos no transcript, a última resposta
    sobreviveu literal em todos.
@@ -63,10 +64,12 @@ Pré-requisito: Node.js e Claude Code instalados.
 
 O instalador:
 
-- copia `instrucoes.md` e `instrucoes.mjs` para `~/.claude-tools/compact/`;
-- faz backup do `~/.claude/settings.json` (`settings.json.bak-compact-<data>`);
+- copia `instrucoes.md` para `~/.claude-tools/compact/`;
+- põe o import no fim do `~/.claude/CLAUDE.md`, se ainda não tem;
+- faz backup do `CLAUDE.md` e do `settings.json` (`<arquivo>.bak-compact-<data>`);
 - grava só as chaves da tabela acima e não mexe nos outros hooks;
-- não duplica o hook se você rodar de novo;
+- tira o hook `PreCompact` da versão antiga desta regra, se existir;
+- não duplica nada se você rodar de novo;
 - mantém o seu `instrucoes.md` se ele já existe e é diferente.
 
 Para mudar o que o resumo guarda, edite `~/.claude-tools/compact/instrucoes.md`.
@@ -98,9 +101,17 @@ de uma atualização grande.
   isso. O atalho `CLAUDE_CODE_SLEEP_COMPACT_AFTER_MS` só vale em sessão remota.
 - **Nenhum hook dispara o `/compact`.** O hook só observa, bloqueia ou dá instruções.
   Por isso, a solução usa a janela do compact automático.
-- **Hook `PreCompact`.** Com saída 0, o stdout vira instrução do resumo. O limite é
-  10.000 caracteres. O hook vale para o compact manual, o automático e o por
-  inatividade.
+- **Por que não usar o hook `PreCompact`.** O stdout desse hook vira instrução do
+  resumo, mas o Claude Code também mostra o texto ao usuário depois do compact
+  (`PreCompact [...] completed successfully: <texto>`). Essa linha fica no contexto.
+  O código não tem opção para esconder a linha. A primeira versão desta regra usava
+  o hook e saiu por isso.
+- **Seção `Compact Instructions`.** O prompt do compact manda seguir as "additional
+  summarization instructions" do contexto e cita `## Compact Instructions` como
+  exemplo. O import no `CLAUDE.md` põe a seção no contexto de toda sessão. Ela custa
+  cerca de 450 tokens. Num teste real, o resumo saiu em português e guardou a
+  decisão, a opção descartada e o motivo. A tela mostrou só
+  `Compacted (ctrl+o to see full summary)`.
 - **Precedência da janela.** A variável `CLAUDE_CODE_AUTO_COMPACT_WINDOW` vence o
   comando `/autocompact`, que vence a chave `autoCompactWindow`.
 
@@ -111,6 +122,7 @@ Documentação: [settings](https://code.claude.com/docs/en/settings-reference.md
 
 ## Desfazer
 
-1. Apague `autoCompactWindow` e o grupo `PreCompact` do `~/.claude/settings.json`.
-   Outra opção é restaurar o backup `settings.json.bak-compact-<data>`.
-2. Abra uma sessão nova.
+1. Apague `autoCompactWindow` do `~/.claude/settings.json`.
+2. Apague a seção "Instruções do compact" do fim do `~/.claude/CLAUDE.md`.
+   Outra opção é restaurar os backups `<arquivo>.bak-compact-<data>`.
+3. Abra uma sessão nova.

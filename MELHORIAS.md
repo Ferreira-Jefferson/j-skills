@@ -8,6 +8,23 @@ Para registrar uma melhoria nova, ponha a entrada no topo, com a data.
 
 ---
 
+## 2026-11-30 — Instruções do compact sem texto na tela
+
+**Pasta:** [configuracoes/compact-200k/](configuracoes/compact-200k/)
+
+**Problema.** O hook `PreCompact` mandava as instruções ao resumo. Mas o Claude Code
+mostrava o texto inteiro do hook depois do compact, e esse texto ficava no contexto.
+O usuário não precisa ver o que acontece por baixo.
+
+**O que mudou.** O hook saiu. As instruções viraram uma seção
+`# Compact Instructions`, importada no `~/.claude/CLAUDE.md`. O compact lê essa seção
+sozinho. O instalador tira o hook antigo.
+
+**Benefício.** Depois do compact, a tela mostra só `Compacted`. O resumo continua a
+seguir as instruções, e o contexto fica sem o texto repetido.
+
+---
+
 ## 2026-11-30 — Compact automático em 200 mil tokens
 
 **Pasta:** [configuracoes/compact-200k/](configuracoes/compact-200k/)
@@ -19,8 +36,9 @@ A conversa crescia até 900 mil antes de qualquer compact.
 **O que mudou.**
 
 - `autoCompactWindow: 233000`: o compact automático dispara em ~200 mil tokens.
-- Hook `PreCompact` com [instrucoes.md](configuracoes/compact-200k/instrucoes.md): o
-  resumo guarda objetivo, decisões, correções, arquivos, pendências, erros e termos.
+- [instrucoes.md](configuracoes/compact-200k/instrucoes.md): o resumo guarda
+  objetivo, decisões, correções, arquivos, pendências, erros e termos. A primeira
+  versão usava um hook `PreCompact`. A entrada acima explica por que ele saiu.
 - Instalador (`instalar.mjs`) para aplicar a regra em outro computador com um comando.
 
 **Benefício.** O contexto fica sempre enxuto. Cada mensagem custa menos, e as
