@@ -128,7 +128,7 @@ Comandos:
 | `ver --agente A1` | os dois | Itens de um agente. |
 | `ver --json` | ferramentas | Checklist inteiro em JSON. |
 | `sessoes` | orquestrador | Checklists do projeto. |
-| `limpar [--dias N] [--dry-run]` | orquestrador | Apaga checklists do projeto e sessões do índice sem agente ativo há mais de N dias (padrão 14) e reservas órfãs (hook, sem início, mais de 1 h). Nunca apaga sessão com agente ativo. Registra em `~/.claude-tools/checklist-agents/poda.log`. |
+| `limpar [--dias N] [--dry-run]` | orquestrador | Apaga checklists do projeto e sessões do índice sem agente ativo há mais de N dias (padrão 1) e reservas órfãs (hook, sem início, mais de 1 h). Nunca apaga sessão com agente ativo. Registra em `~/.claude-tools/checklist-agents/poda.log`. |
 
 Formato da linha do `ver`: `rótulo · tarefa · feitos/total · estado · há X`.
 O estado é `agora: <item>`, `próximo: <item>`, `BLOQUEADO: <item> (<nota>)`,
@@ -246,7 +246,7 @@ Capturadas com `claude -p` e hooks que só gravam o stdin (ver `hooks/fixtures/`
 | `SubagentStart` | — | Liga `agent_id` → rótulo pela fila de reservas (FIFO do mesmo tipo; reserva com mais de 60 s só entra se não há outra). Marca "ativo". Entrega o **protocolo** e os recados como contexto. Fila ambígua: o protocolo diz "rótulo provisório" e os recados esperam o 1º comando do CLI. Até o 1º comando conferir, `ver --agente` mostra "rótulo por ordem". |
 | `SubagentStop` | — | Confirma o rótulo pela prova e corrige o mapa, se a fila errou. Sem `fim`: bloqueia uma vez com os comandos exatos e pede para repetir a resposta final. Com `stop_hook_active` ou já bloqueado: marca `encerrou sem atualizar` e deixa terminar. Resposta com `CHECKLIST-AGENTS-SEM-BASH`: marca `sem Bash`. |
 | `UserPromptSubmit` | — | Grava a raiz da sessão no índice, se falta. Com checklist no projeto, agente ativo e checklist mudado desde a última injeção (ou mais de 15 min): injeta o resumo (`ver --ativos`). Sem agente ativo: nada. |
-| `SessionStart` | `startup\|resume\|compact` | `startup`: poda automática (`limpar` com 14 dias), no máximo uma vez por dia por projeto, sem saída. `resume`/`compact`: com agente ativo, injeta o resumo. |
+| `SessionStart` | `startup\|resume\|compact` | `startup`: poda automática (`limpar` com 1 dia), no máximo uma vez por dia por projeto, sem saída. `resume`/`compact`: com agente ativo, injeta o resumo. |
 
 Regras de todos: `try/catch` em volta de tudo, saída `0` sempre, erro no `hook-erros.log`, nada no stdout quando não há o que dizer.
 Tempo medido do processo inteiro (Windows, Node 26): 50–190 ms, conforme a carga da máquina. A meta é ficar abaixo de 300 ms.

@@ -61,7 +61,7 @@ Comandos do orquestrador:
   ver --ativos | --json                   só ativos | checklist inteiro em JSON
   sessoes                                 lista os checklists do projeto
   limpar [--dias N] [--dry-run]           apaga checklists sem agente ativo há mais
-                                          de N dias (padrão 14) e reservas órfãs
+                                          de N dias (padrão 1) e reservas órfãs
 
 Comandos do subagente (com --eu A1):
   agente --tarefa T --item I ...          registra-se (se o orquestrador não registrou)
@@ -343,7 +343,7 @@ function cmdVer(ctx) {
 }
 
 function cmdLimpar(ctx) {
-  const dias = ctx.op.dias === undefined ? 14 : Number(ctx.op.dias);
+  const dias = ctx.op.dias === undefined ? 1 : Number(ctx.op.dias);
   if (!Number.isFinite(dias) || dias < 0) throw new ErroChecklist("--dias precisa de um número ≥ 0", SAIDA.uso);
   const linhas = podar({ raiz: ctx.raiz, dias, dryRun: Boolean(ctx.op["dry-run"]) });
   if (!linhas.length) return [`nada a apagar (checklists com mais de ${dias} dias, sem agente ativo)`];

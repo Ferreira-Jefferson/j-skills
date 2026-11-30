@@ -523,7 +523,7 @@ export function arquivoLogPoda() {
 // Índice: sessão sem mudança há mais de "dias", sem agente ativo no rascunho e no projeto.
 // Reservas órfãs (hook, sem início, mais de 1 h) saem do rascunho e do checklist do projeto.
 // Devolve uma linha por item apagado. Com "dryRun", só lista.
-export function podar({ raiz, dias = 14, dryRun = false, agora = Date.now() } = {}) {
+export function podar({ raiz, dias = 1, dryRun = false, agora = Date.now() } = {}) {
   const limite = dias * DIA_MS;
   const linhas = [];
   const apagarPasta = (p, motivo) => {

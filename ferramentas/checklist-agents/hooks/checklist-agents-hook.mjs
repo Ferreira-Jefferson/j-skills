@@ -479,7 +479,7 @@ function contextoDeSessao(entrada, raiz, evento) {
 }
 
 // Poda automática: no SessionStart de "startup", no máximo uma vez por dia por projeto.
-const PODA_DIAS = 14;
+const PODA_DIAS = 1;
 const PODA_INTERVALO_MS = 24 * 60 * 60 * 1000;
 
 function podaAutomatica(raiz) {
