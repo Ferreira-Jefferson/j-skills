@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: bug-total-do-pedido
+expected_outcome: |
+  Um relatório com 1 solicitação do tipo bug: na tela Painel > Pedidos, o pedido 1042
+  tem 3 itens de R$ 500,00 e o total mostra R$ 1.200,00 em vez de R$ 1.500,00.
+  Criticidade alta (número financeiro errado). O relatório cita V1 com o tempo da fala
+  e tem um print da tela. Sem código, a causa fica vazia ou começa com "Hipótese".
+context:
+  scaffold_script: place-files.sh

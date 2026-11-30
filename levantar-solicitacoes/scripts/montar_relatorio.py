@@ -49,23 +49,28 @@ def segundos(t: str) -> int:
     return p[0] * 60 + p[1] if len(p) == 2 else p[0] * 3600 + p[1] * 60 + p[2]
 
 
+BLOCO = 300  # segundos por parágrafo da transcrição no relatório
+
+
 def privado(texto: str, trechos: list[dict]) -> str:
-    """Tira da transcrição embutida os telefones e os trechos marcados em "omitir"."""
+    """Prepara a transcrição do relatório.
+
+    Troca os telefones e apaga as linhas dos trechos em "omitir", sem deixar marca.
+    Junta as falas em parágrafos de 5 min, com o intervalo no topo. O tempo exato de
+    cada fala fica só no transcricoes/<ID>.txt da pasta de trabalho.
+    """
     texto = TELEFONE.sub(lambda m: "[telefone removido]" if eh_telefone(m[0]) else m[0], texto)
-    if not trechos:
-        return texto
-    saida, avisados = [], set()
+    blocos: dict[int, list[str]] = {}
     for linha in texto.splitlines():
-        ini = re.match(r"\[(\d+:\d+)", linha)
-        t = segundos(ini[1]) if ini else -1
-        dentro = next((k for k, o in enumerate(trechos) if segundos(o["de"]) <= t <= segundos(o["ate"])), None)
-        if dentro is None:
-            saida.append(linha)
-        elif dentro not in avisados:
-            avisados.add(dentro)
-            o = trechos[dentro]
-            saida.append(f"[{o['de']}-{o['ate']}] (trecho omitido: {o.get('motivo', 'fora do assunto')})")
-    return "\n".join(saida)
+        m = re.match(r"\[(\d+:\d+)-\d+:\d+\]\s*(.*)", linha)
+        if not m:
+            continue
+        t = segundos(m[1])
+        if any(segundos(o["de"]) <= t <= segundos(o["ate"]) for o in trechos):
+            continue
+        blocos.setdefault(t // BLOCO, []).append(m[2])
+    return "\n\n".join(f"[{mmss(b * BLOCO)}–{mmss((b + 1) * BLOCO)}]\n" + " ".join(falas)
+                       for b, falas in sorted(blocos.items()))
 
 
 # Mídias: junta inventário, assunto (do JSON) e transcrição.

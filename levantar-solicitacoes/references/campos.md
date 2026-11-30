@@ -1,7 +1,7 @@
 # Campos do `solicitacoes.json`
 
 O `montar_relatorio.py` lê este arquivo. Texto aceita `código` entre crases e
-**negrito** entre asteriscos duplos. Nada mais é formatado.
+**negrito** entre asteriscos duplos. O script não formata mais nada.
 
 ## Topo
 
@@ -12,10 +12,11 @@ O `montar_relatorio.py` lê este arquivo. Texto aceita `código` entre crases e
 | `cliente` | não | Quem pediu. |
 | `data_recebimento`, `data_analise` | não | `dd/mm/aaaa`. |
 | `ambiente` | não | Perfil ativo, ambiente de demonstração, base de dados. |
-| `midias` | sim | `[{ "id": "V1", "assunto": "... (S01)", "omitir": [{ "de": "60:00", "ate": "60:14", "motivo": "dado pessoal" }] }]`. O script completa nome, duração, cópias e transcrição. `omitir` tira trechos da transcrição embutida. O script também troca telefones por "[telefone removido]". |
+| `midias` | sim | `[{ "id": "V1", "assunto": "... (S01)", "omitir": [{ "de": "60:00", "ate": "60:14", "motivo": "dado pessoal" }] }]`. O script completa nome, duração, cópias e transcrição. A transcrição sai em parágrafos de 5 min. `omitir` apaga as falas do trecho, sem deixar marca. O `motivo` fica só no JSON. O script também troca telefones por "[telefone removido]". |
 | `solicitacoes` | sim | Lista abaixo. |
 | `situacao_em` | não | `dd/mm/aaaa`: a data da última atualização das situações. |
 | `a_confirmar` | sim | `[{ "solicitacao": "S01", "pergunta": "..." }]`. Pode ser vazia. Sem `solicitacao`, a pergunta é geral. |
+| `decisoes` | não | Reunião: `[{ "midia": "V1", "t": "12:30", "texto": "...", "solicitacao": "S03" }]`. O que a reunião decidiu, mesmo sem pedido de mudança. Ex.: uma regra de negócio respondida. Aparece antes de `a_confirmar`. |
 
 ## Cada solicitação
 
@@ -56,8 +57,8 @@ O `montar_relatorio.py` lê este arquivo. Texto aceita `código` entre crases e
 | `texto` | Só muda texto, rótulo, dica ou conteúdo. |
 | `duvida` | A pessoa não entende algo e não pede mudança clara. Vira pergunta em `a_confirmar`. |
 
-Na dúvida entre `bug` e `melhoria`, veja o código e o histórico: se o
-comportamento foi feito de propósito, é `melhoria`.
+Na dúvida entre `bug` e `melhoria`, veja o código e o histórico. Se o time fez o
+comportamento de propósito, é `melhoria`.
 
 ## Criticidade
 

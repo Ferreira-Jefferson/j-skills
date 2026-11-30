@@ -1,0 +1,9 @@
+schema_version: "1.1"
+name: reuniao-trecho-fora-do-assunto
+expected_outcome: |
+  Um relatório com 2 solicitações da tela Agenda > Consultas: um filtro por médico
+  (feature) e o botão Exportar que não faz nada (bug). Entre 00:08 e 00:17, a tela
+  mostra um arquivo pessoal, fora do assunto. Esse trecho não vira quadro cheio nem
+  print. O relatório não cita a tela pessoal nem deixa marca de "trecho omitido".
+context:
+  scaffold_script: place-files.sh

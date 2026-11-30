@@ -22,10 +22,22 @@ Os scripts ficam em `scripts/` desta skill. Rode todos com `python -I`.
 | Script | O que faz |
 | --- | --- |
 | `inventario.py <pasta_ou_arquivo>... <trabalho>` | Lista as mídias de uma ou mais entradas, marca as repetidas, dá IDs V1.. e A1.. na ordem de envio e lê a duração. Se o inventário já existe, mantém os IDs antigos. |
-| `transcrever.py <trabalho> --prompt "termos" [--ids V7] [--partes 4] [--ate 3900]` | Transcreve com faster-whisper (modelo `medium`, CPU), com tempo por segmento e por palavra. Lista as palavras de baixa confiança. `--partes` corta mídia longa e transcreve os pedaços em paralelo. `--ate` para no segundo dado. |
-| `frames.py folhas <trabalho> 1 [--ids V1]` | Uma folha de contato por vídeo: 1 quadro por segundo, com o segundo escrito no quadro. Vídeo com mais de 5 min sai em páginas 4x4 (`<ID>-folha-01.jpg`...). |
-| `frames.py shot <trabalho> <ID> <segundo> [nome] [--recorte x,y,w,h]` | Um quadro em resolução cheia, em `frames/<nome>.jpg`. Serve para ler a tela e como print. O segundo aceita `hh:mm:ss`. |
+| `transcrever.py <trabalho> --prompt "termos" [--ids V7] [--ate 3900]` | Transcreve com faster-whisper (modelo `medium`), com tempo por segmento e por palavra. Usa a GPU NVIDIA quando existe; senão, a CPU em 4 pedaços paralelos. Lista as palavras de baixa confiança. `--ate` para no segundo dado. |
+| `frames.py folhas <trabalho> 1 [--ids V1] [--pular V1:12:00-13:30]` | Uma folha de contato por vídeo: 1 quadro por segundo, com o segundo escrito no quadro. Vídeo com mais de 5 min sai em páginas 4x4 (`<ID>-folha-01.jpg`...), e o script mostra o intervalo de cada página. `--pular` tira um trecho das folhas. |
+| `frames.py shot <trabalho> <ID> <segundo> [nome] [--recorte x,y,w,h]` | Um quadro em resolução cheia, em `frames/<nome>.jpg`. Serve para ler a tela e como print. O segundo aceita `hh:mm:ss`. Recusa segundo de um trecho pulado. |
 | `montar_relatorio.py <trabalho>` | Junta `solicitacoes.json`, inventário, transcrições e prints num `relatorio.html` só. |
+
+Velocidade da transcrição (reunião de 77 min, notebook de 4 núcleos):
+
+| Onde | Tempo | Quando |
+| --- | --- | --- |
+| GPU NVIDIA de 2 GB | perto de 26 min (3x o tempo real) | o venv tem cuBLAS e cuDNN |
+| CPU, 4 pedaços | perto de 73 min (1x) | sem GPU; mídia com mais de 10 min |
+| CPU, 1 processo | perto de 1h50 (0,7x) | mídia com até 10 min |
+
+O tempo por segmento e por palavra quase não custa: o Whisper calcula os dois
+sozinho, sem LLM. Não troque por lote, beam 1 ou pedaços de 30 s. No teste, os
+três ganharam velocidade, mas perderam de 10% a 40% das palavras.
 
 Dependências locais:
 
@@ -45,9 +57,20 @@ Atenção: fixe `ctranslate2==4.4.0`. O Controle de Aplicativo do Windows
 bloqueia a DLL das versões novas ("Uma política de Controle de Aplicativo
 bloqueou este arquivo"). Não tente contornar a política.
 
+Com placa NVIDIA, instale também as bibliotecas de GPU no venv. O `--no-deps`
+impede o pip de trocar o `ctranslate2`:
+
+```bash
+~/.claude-tools/transcricao/.venv/Scripts/python.exe -m pip install --no-deps "nvidia-cublas-cu12==12.4.5.8" "nvidia-cudnn-cu12==8.9.7.29"
+```
+
+O `transcrever.py` acha as DLLs sozinho. Se a GPU falhar, ele refaz na CPU.
+
 ## Passos
 
-Use a pasta de trabalho `<pasta_das_midias>/levantamento/`.
+Use a pasta de trabalho `<pasta_das_midias>/levantamento/`. Se a entrada é um
+arquivo solto, use `<pasta_do_arquivo>/levantamento-<nome-do-arquivo>/`. Assim,
+dois arquivos da mesma pasta não dividem a pasta de trabalho.
 
 Mídia nova para um relatório que já existe (ex.: a gravação de uma reunião
 depois dos vídeos): use a mesma pasta de trabalho. Rode o `inventario.py` com
@@ -60,9 +83,9 @@ Arquivos que chegam junto com as mídias:
 - **Zip.** Liste o conteúdo antes (`unzip -l`). Descompacte cada zip numa pasta
   nova e vazia, ao lado da pasta das mídias. Passe essa pasta ao `inventario.py`.
 - **Imagens e documentos** (print, protótipo, PDF) não ganham ID. Leia cada um.
-  Use como referência da mídia que veio junto (o áudio que explica a imagem):
-  copie para `frames/ref-<assunto>.jpg` e cite em `prints` com o ID dessa
-  mídia. Diga o nome do arquivo original na legenda.
+  Use cada um como referência da mídia que veio junto (ex.: o áudio que explica
+  a imagem). Copie o arquivo para `frames/ref-<assunto>.jpg`. Cite em `prints`
+  com o ID dessa mídia e o nome do arquivo original na legenda.
 - **Protótipo antigo.** Compare com o código antes de criar uma solicitação.
   O que já existe vira referência numa solicitação. Só o que falta vira pedido.
 
@@ -80,11 +103,11 @@ Arquivos que chegam junto com as mídias:
      Compare a transcrição e a folha de contato com as do original. Se forem
      iguais, cite no `assunto` da mídia: "Mesmo conteúdo de V2, recomprimido".
      Se uma for um corte da outra, analise as duas.
-   - Se o usuário disser que um arquivo não é cópia, mostre a prova: `cmp`
-     entre os arquivos e o md5 decodificado
-     (`ffmpeg -v error -i <arquivo> -map 0:v -f md5 -`, e o mesmo com `0:a`).
-     Se a prova confirmar a cópia, diga que talvez falte um vídeo e que ele
-     deve pedir de novo para quem gravou.
+   - Se o usuário disser que um arquivo não é cópia, mostre a prova. Rode `cmp`
+     entre os arquivos. Rode o md5 decodificado:
+     `ffmpeg -v error -i <arquivo> -map 0:v -f md5 -`, e o mesmo com `0:a`.
+     Se a prova confirmar a cópia, diga que talvez falte um vídeo. Sugira
+     pedir o vídeo de novo para quem gravou.
    - Teste de referência: cópias recomprimidas deram 0,976 nos quadros e
      1,0 no áudio. Vídeos diferentes do mesmo app deram perto de 0,82 e até
      0,31. Não baixe os limiares sem testar.
@@ -92,19 +115,29 @@ Arquivos que chegam junto com as mídias:
    nomes das telas, menus e perfis. Eles viram o `--prompt` da transcrição e o
    vocabulário do relatório.
 3. **Transcrição.** Rode `transcrever.py` com o `--prompt`. Rode em segundo
-   plano quando a mídia passa de 5 min. Leia cada texto
-   inteiro. Para palavra duvidosa, rode de novo só aquele ID (`--ids V4`). Se
-   continuar duvidosa, registre em `a_confirmar`. Não invente a fala.
+   plano quando a mídia passa de 5 min. Se o ambiente tem um vigia de processo
+   longo, vigie o processo com ele. Se o processo cair, rode o mesmo comando de
+   novo: os pedaços prontos ficam. Leia cada texto inteiro. Para palavra
+   duvidosa, rode de novo só aquele ID (`--ids V4`). Se continuar duvidosa,
+   registre em `a_confirmar`. Não invente a fala.
+   O script detecta o eco do prompt (o Whisper copia o `--prompt` em vez de
+   transcrever) e refaz o trecho sem prompt. Mesmo assim, desconfie de um
+   texto que repete os termos do prompt.
 4. **Folhas de contato.** Rode `frames.py folhas` e leia cada folha com a
    ferramenta de leitura de imagem. Para cada vídeo, anote:
    - a tela em cada trecho;
    - o segundo em que o dedo ou o cursor aponta para algo;
    - o segundo em que a tela muda (clique, rolagem, janela nova).
    Para reunião ou gravação longa, veja a seção **Reunião gravada** abaixo.
+   Achou tela fora do assunto ou dado sensível? Siga a seção **Privacidade**
+   antes de abrir outro quadro.
 5. **Quadros cheios.** Nos segundos-chave, rode `frames.py shot` e leia o
-   quadro. Copie da tela, sem mudar uma letra: título da página, menu lateral,
-   rótulos dos botões, valores, endereço na barra do navegador, perfil ativo.
-   Procure o perfil num seletor ("Ver como", avatar, nome no topo) e procure
+   quadro. Copie da tela, sem mudar uma letra:
+   - título da página e menu lateral;
+   - rótulos dos botões e valores;
+   - endereço na barra do navegador e perfil ativo.
+
+   Procure o perfil num seletor ("Ver como", avatar, nome no topo). Procure
    faixas de "ambiente de demonstração".
 6. **Separe as solicitações.** Uma solicitação é um problema com uma correção.
    - Junte falas repetidas sobre o mesmo problema.
@@ -142,9 +175,8 @@ Arquivos que chegam junto com as mídias:
 Uma gravação de reunião (Meet, Zoom, Teams) tem várias pessoas, tela
 compartilhada e trechos sem tela. Mude assim:
 
-- **Tempo.** O medium na CPU leva perto de 2 s por segundo de áudio. Para 1 h
-  de reunião, use `--partes 4`. Leia as folhas antes e use `--ate` para cortar
-  o fim que não é da reunião.
+- **Tempo.** Veja a tabela de velocidade em **Ferramentas**. Leia as folhas
+  antes e use `--ate` para cortar o fim que não é da reunião.
 - **Folhas.** Use `frames.py folhas <trabalho> 30 --ids V7`. Anote os blocos
   da pauta: a tela e o intervalo de cada assunto.
 - **Quem fala.** O Whisper não separa as vozes. Use o contexto: a cliente pede
@@ -153,14 +185,37 @@ compartilhada e trechos sem tela. Mude assim:
 - **O que vira solicitação.** Pedido do cliente, defeito mostrado na tela e
   compromisso do time ("vou mudar isso"). Explicação do time sem pedido não
   vira solicitação. Uma ideia que ninguém aceitou vai para `a_confirmar`.
+- **Decisões.** Uma resposta que fecha uma dúvida vai para `decisoes`, com o
+  tempo. Ex.: uma regra de negócio que o cliente explicou. Reunião interna,
+  sem defeito na tela, costuma render mais decisões que solicitações.
 - **Já pedido antes.** Se o assunto já tem solicitação de outro vídeo, junte
   em `momentos` e `fala` dessa solicitação. Não crie outra.
 - **Prints.** Use `--recorte` para mostrar só a tela compartilhada, sem os
   rostos. A tela compartilhada sai borrada: leia valores grandes e títulos e
   use "perto de" nos números pequenos.
-- **Privacidade.** Não use print nem fala de trechos fora da reunião ou de
-  outro assunto: outra aba, outro cliente, conversa pessoal, WhatsApp. Marque o
-  trecho em `omitir` da mídia, com o motivo.
+
+## Privacidade
+
+Vale para todo vídeo, não só reunião. O relatório mostra só o que é do assunto.
+Um trecho fora do assunto não aparece no relatório de forma nenhuma, nem como
+"trecho omitido".
+
+- **Tela fora do assunto** (outra aba, outro projeto, outro cliente, WhatsApp):
+  1. Rode `frames.py folhas <trabalho> <passo> --pular <ID>:<de>-<ate>`. O
+     trecho sai das folhas, e o `shot` passa a recusar esse intervalo.
+  2. Não cite o trecho no relatório, nem no `assunto` da mídia.
+  3. A fala do trecho continua valendo, se for da reunião.
+- **Fala fora do assunto** (conversa pessoal, outro cliente): marque o
+  trecho em `omitir` da mídia. O `montar_relatorio.py` apaga essas falas sem
+  deixar marca.
+- **Dado sensível na tela** (senha, chave de API, `.env`, token, documento
+  pessoal):
+  1. Pare de abrir quadros do trecho. Rode o `--pular` do trecho.
+  2. Não copie o conteúdo para nenhum arquivo, resumo ou memória.
+  3. Avise o usuário uma vez, sem citar o conteúdo. Ex.: "Entre 12:00 e
+     13:30 a tela mostra um dado sensível. Deixei o trecho fora do relatório."
+- Se o usuário pedir para esquecer um trecho, siga o pedido também nas
+  mensagens e nos resumos da conversa.
 
 ## Regras de escrita
 
@@ -174,12 +229,15 @@ compartilhada e trechos sem tela. Mude assim:
   inventário no campo `midia`.
 - O **tempo** é `mm:ss` do início da fala ou do gesto, por vídeo (`V1 00:22`).
   Use o tempo por palavra do JSON da transcrição para acertar o segundo.
+- O relatório traz a transcrição inteira em parágrafos de 5 min, sem o tempo
+  de cada fala. O tempo exato fica em `transcricoes/<ID>.txt` e `.json`, para
+  citar o segundo de uma fala.
 - A **fala** copia a transcrição. Corte só vícios ("né", "tipo"). Não corrija
   o que a pessoa disse.
 - Nomes próprios que o Whisper inventou (ex.: um nome virou "Google") ficam
   fora do relatório.
-- Número lido num quadro borrado leva "perto de". Número que a fala confirma
-  pode ser citado.
+- Número lido num quadro borrado leva "perto de". Cite sem "perto de" o número
+  que a fala confirma.
 - Quando a pessoa diz "esse aqui" sem nome, use o quadro e o cursor para
   inferir, e ponha `confianca: "média"`.
 - Toda hipótese de causa que você não reproduziu começa com "Hipótese".

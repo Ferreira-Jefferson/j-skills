@@ -8,6 +8,40 @@ Para registrar uma melhoria nova, ponha a entrada no topo, com a data.
 
 ---
 
+## 2026-11-30 — levantar-solicitacoes: transcrição na GPU e privacidade sem marca
+
+**Pasta:** [levantar-solicitacoes/](levantar-solicitacoes/)
+
+**Problema.**
+
+- A transcrição de uma reunião de 77 min levava perto de 73 min na CPU. A skill
+  prometia 2x a 3x mais rápido do que a medida real.
+- Com o `--prompt`, o Whisper às vezes copiava o prompt em vez de transcrever.
+- Uma tela fora do assunto virava "(trecho omitido: motivo)" no relatório. A marca
+  chamava atenção para o que devia sumir. A folha de contato ainda mostrava a tela.
+- A transcrição no relatório tinha um tempo por linha e ficava pesada de ler.
+
+**O que mudou.**
+
+- `transcrever.py`: usa a GPU NVIDIA quando o venv tem cuBLAS e cuDNN. Sem GPU, roda
+  4 pedaços na CPU, com corte num silêncio e retomada por pedaço. Detecta o eco do
+  prompt e refaz o trecho sem prompt.
+- `frames.py --pular <ID>:<de>-<ate>`: o trecho sai das folhas, e o `shot` recusa o
+  intervalo. As folhas mostram o intervalo de cada página.
+- `montar_relatorio.py`: apaga as falas de `omitir` sem marca. A transcrição sai em
+  parágrafos de 5 min. O tempo exato fica só na pasta de trabalho.
+- Campo novo `decisoes`, para reunião que responde regras em vez de pedir mudança.
+- Seção "Privacidade" no SKILL.md: tela fora do assunto, fala fora do assunto e dado
+  sensível na tela.
+- `evals/`: 2 casos com mídia fictícia (voz sintetizada) e o gerador da mídia.
+
+**Benefício.** Na GPU de 2 GB, a reunião de 77 min cai para perto de 26 min, com a
+mesma qualidade (o teste mediu a diferença de palavras). O benchmark descartou lote,
+beam 1 e pedaços de 30 s: os três perderam de 10% a 40% das palavras. O relatório não
+mostra nem cita o trecho fora do assunto.
+
+---
+
 ## 2026-11-30 — Ferramenta quadro vira checklist-agents
 
 **Pasta:** [ferramentas/checklist-agents/](ferramentas/checklist-agents/)

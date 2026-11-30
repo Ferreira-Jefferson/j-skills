@@ -126,6 +126,7 @@ details { background: var(--surface); border: 1px solid var(--line); border-radi
 details + details { margin-top: 8px; }
 summary { cursor: pointer; font-weight: 600; }
 pre { white-space: pre-wrap; font: 13px/1.6 var(--f-mono); margin: 10px 0 0; overflow-wrap: anywhere; }
+pre.transcricao { font: 14px/1.7 var(--f-body); }
 .secao { display: grid; gap: 12px; }
 .vazio { color: var(--muted); font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
@@ -292,7 +293,10 @@ pre { white-space: pre-wrap; font: 13px/1.6 var(--f-mono); margin: 10px 0 0; ove
 
   // Pendências
   const pend = D.a_confirmar || [];
-  document.getElementById("pendencias").innerHTML = `<h2 id="h-pend">A confirmar com quem pediu</h2>` +
+  const decs = D.decisoes || [];
+  document.getElementById("pendencias").innerHTML =
+    (decs.length ? `<h2 id="h-dec">Decisões da reunião</h2><ol>${decs.map((d) => `<li><span class="mono">${esc(d.midia || "")} ${esc(d.t || "")}</span> · ${fmt(d.texto)}${d.solicitacao ? ` · <a href="#${esc(d.solicitacao)}" class="mono">${esc(d.solicitacao)}</a>` : ""}</li>`).join("")}</ol>` : "") +
+    `<h2 id="h-pend">A confirmar com quem pediu</h2>` +
     (pend.length ? `<ol>${pend.map((p) => `<li>${p.solicitacao ? `<a href="#${esc(p.solicitacao)}" class="mono">${esc(p.solicitacao)}</a> · ` : ""}${fmt(p.pergunta)}</li>`).join("")}</ol>` : `<p class="vazio">Nada pendente.</p>`);
 
   // Mídias e transcrições
@@ -301,6 +305,6 @@ pre { white-space: pre-wrap; font: 13px/1.6 var(--f-mono); margin: 10px 0 0; ove
     <div class="tabela"><table><thead><tr><th>ID</th><th>Arquivo</th><th>Duração</th><th>Assunto</th><th>md5</th></tr></thead><tbody>
     ${midias.map((m) => { const orig = midias.find((x) => x.id && x.id === m.copia_de); return `<tr><td class="mono" style="white-space:nowrap">${m.copia_de ? "= " + esc(m.copia_de) : esc(m.id || "—")}</td><td>${esc(m.nome)}</td><td class="mono">${esc(m.copia_de ? orig?.duracao_txt || "" : m.duracao_txt || "")}</td><td>${m.copia_de ? `${m.tipo_copia === "mesmo_conteudo" ? "Mesmo conteúdo" : "Cópia exata"} de <strong>${esc(m.copia_de)}</strong> (${esc(orig?.nome || "")}): ${m.tipo_copia === "mesmo_conteudo" ? "bytes diferentes, mas vídeo e áudio decodificados iguais" : "mesmos bytes, mesmo vídeo e mesmo áudio"}. Tudo o que o relatório cita em ${esc(m.copia_de)} vale para este arquivo.` : fmt(m.assunto || "")}${m.provavel_copia_de ? `<br><span class="tag" style="display:inline-block;margin-top:4px">Provável cópia recomprimida de ${esc(m.provavel_copia_de)}: quadros ${esc(m.semelhanca_quadros ?? "—")}, áudio ${esc(m.correlacao_audio ?? "—")}</span>` : ""}</td><td class="mono" style="font-size:11px;color:var(--muted)">${esc((m.md5 || "").slice(0, 10))}</td></tr>`; }).join("")}
     </tbody></table></div>
-    ${midias.filter((m) => m.transcricao).map((m) => `<details><summary>Transcrição de ${esc(m.id)} <span class="mono" style="font-weight:400;color:var(--muted)">(${esc(m.duracao_txt || "")})</span></summary><pre>${esc(m.transcricao)}</pre></details>`).join("")}`;
+    ${midias.filter((m) => m.transcricao).map((m) => `<details><summary>Transcrição de ${esc(m.id)} <span class="mono" style="font-weight:400;color:var(--muted)">(${esc(m.duracao_txt || "")})</span></summary><pre class="transcricao">${esc(m.transcricao)}</pre></details>`).join("")}`;
 })();
 </script>
