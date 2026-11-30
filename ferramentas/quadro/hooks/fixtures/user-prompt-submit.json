@@ -1,0 +1,10 @@
+{
+  "session_id": "47b39aca-62e8-434b-92d7-2b6f85562375",
+  "transcript_path": "{TRANSCRIPTS}\\47b39aca-62e8-434b-92d7-2b6f85562375.jsonl",
+  "cwd": "{RAIZ}",
+  "scratchpad_dir": "{SCRATCH}",
+  "prompt_id": "6d2e9203-ddf9-435c-be4e-86ce74fdcc7c",
+  "permission_mode": "default",
+  "hook_event_name": "UserPromptSubmit",
+  "prompt": "Dispare UM subagente (ferramenta de subagente, tipo general-purpose) com a tarefa: 'rode o comando Bash `echo oi-do-sub` e responda só OK'. Depois responda FIM."
+}

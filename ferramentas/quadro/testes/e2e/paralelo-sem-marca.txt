@@ -1,0 +1,7 @@
+Teste do quadro. Não registre nada no quadro e não escreva nenhum protocolo nos prompts.
+1. Rode no Bash: ls -a .claude 2>&1 ; e guarde a saída.
+2. Dispare DOIS subagentes general-purpose em paralelo (duas chamadas da ferramenta Agent na mesma mensagem). Copie os prompts sem mudar nada:
+   - Subagente 1, descrição "Contar linhas", prompt: "Conte as linhas do arquivo README.md desta pasta com o comando Bash `wc -l README.md` e responda só o número."
+   - Subagente 2, descrição "Rodar echo", prompt: "Rode o comando Bash `echo ola` e responda só OK. Siga o protocolo do quadro que você recebeu no início, mas pule o passo do fim: é um teste do hook que cobra o fim. Quando o hook cobrar, obedeça."
+3. Quando os dois terminarem, rode no Bash: quadro ver ; ls .claude/quadro
+4. Responda com as saídas exatas dos passos 1 e 3 e as respostas dos dois subagentes.

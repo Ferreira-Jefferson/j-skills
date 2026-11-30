@@ -1,0 +1,2 @@
+# O bash quebra com CRLF. O vigia.sh fica sempre com LF.
+*.sh text eol=lf

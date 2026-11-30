@@ -1,0 +1,19 @@
+{
+  "session_id": "47b39aca-62e8-434b-92d7-2b6f85562375",
+  "transcript_path": "{TRANSCRIPTS}\\47b39aca-62e8-434b-92d7-2b6f85562375.jsonl",
+  "cwd": "{RAIZ}",
+  "scratchpad_dir": "{SCRATCH}",
+  "prompt_id": "6d2e9203-ddf9-435c-be4e-86ce74fdcc7c",
+  "permission_mode": "default",
+  "agent_id": "a226d70fd9a2ffc7b",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Bash",
+  "tool_input": {
+    "command": "echo oi-do-sub"
+  },
+  "tool_use_id": "toolu_01MN5JwT5wUC2wuzf9nHGWnf"
+}

@@ -1,0 +1,8 @@
+{
+  "session_id": "47b39aca-62e8-434b-92d7-2b6f85562375",
+  "transcript_path": "{TRANSCRIPTS}\\47b39aca-62e8-434b-92d7-2b6f85562375.jsonl",
+  "cwd": "{RAIZ}",
+  "scratchpad_dir": "{SCRATCH}",
+  "hook_event_name": "SessionStart",
+  "source": "startup"
+}
