@@ -137,8 +137,8 @@ Estes são os únicos motivos para gastar a folga do grupo B:
    - Toda frase tem um sujeito que age?
    - Todo risco vem antes do passo?
    - Algum termo mudou de nome no meio do texto?
-2. Meça com o script quando o texto for longo (mais de 30 frases), quando for
-   documento, artefato, skill ou regra, e quando o usuário pedir revisão:
+2. Meça com o script nestes casos: texto longo (mais de 30 frases), documento,
+   artefato, skill, regra ou pedido de revisão do usuário:
 
    ```bash
    python -I ~/.claude/skills/portugues-estruturado/scripts/medir.py <arquivo>
