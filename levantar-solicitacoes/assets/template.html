@@ -170,7 +170,9 @@ pre.transcricao { font: 14px/1.7 var(--f-body); }
   // Nome do arquivo de cada mídia (V1, A1...), com as cópias idênticas, se houver.
   const ARQ = D.arquivos || {};
   const nomeArq = (id) => { const a = ARQ[id]; return a ? a.nome + (a.copias.length ? ` (cópia idêntica: ${a.copias.join(", ")})` : "") : ""; };
-  const arq = (id) => (ARQ[id] ? `<span class="arq">${esc(nomeArq(id))}</span>` : "");
+  // Com uma mídia só, o nome do arquivo repetido em cada linha não ajuda: ele aparece só em "Mídias recebidas".
+  const VARIAS = Object.keys(ARQ).length > 1;
+  const arq = (id) => (VARIAS && ARQ[id] ? `<span class="arq">${esc(nomeArq(id))}</span>` : "");
 
   // Cabeçalho
   const porTipo = {}, porCrit = {};
@@ -227,9 +229,9 @@ pre.transcricao { font: 14px/1.7 var(--f-body); }
       <div class="sol-corpo">
         <div class="col">
           ${s.situacao ? `<div class="situacao"><h3>Situação${D.situacao_em ? " em " + esc(D.situacao_em) : ""}</h3><p>${stb(s)}</p><p>${fmt(s.situacao.nota)}</p></div>` : ""}
-          <div class="bloco"><h3>Perfil e caminho na tela</h3>
+          <div class="bloco"><h3>${(s.caminho || []).length ? "Perfil e caminho na tela" : "Perfil"}</h3>
             ${s.perfil ? `<p>Perfil: <strong>${fmt(s.perfil)}</strong></p>` : ""}
-            <ol>${(s.caminho || []).map((p) => `<li>${fmt(p)}</li>`).join("")}</ol>
+            ${(s.caminho || []).length ? `<ol>${s.caminho.map((p) => `<li>${fmt(p)}</li>`).join("")}</ol>` : ""}
             ${s.rota ? `<p class="rota">Endereço: <code>${esc(s.rota)}</code></p>` : ""}
           </div>
           <div class="bloco"><h3>Onde no vídeo</h3>
@@ -248,7 +250,7 @@ pre.transcricao { font: 14px/1.7 var(--f-body); }
           <p class="conf">Confiança na interpretação: <b>${esc(s.confianca || "—")}</b>${s.confianca_nota ? ". " + fmt(s.confianca_nota) : ""}${(s.relacionadas || []).length ? ` · Relacionadas: ${s.relacionadas.map((r) => `<a href="#${esc(r)}">${esc(r)}</a>`).join(", ")}` : ""}</p>
         </div>
         <div class="col">
-          ${(s.prints || []).map((p, i) => `<figure><button type="button" data-zoom="${esc(s.id)}-${i}" aria-label="Ampliar print"><img src="${esc(p.src)}" alt="${esc(p.legenda)}"></button><figcaption><span class="mono">${esc(p.midia || "")}${p.t ? " · " + esc(p.t) : ""}</span> ${fmt(p.legenda)}${arq(p.midia)}</figcaption></figure>`).join("") || `<p class="vazio">Sem print.</p>`}
+          ${(s.prints || []).map((p, i) => `<figure><button type="button" data-zoom="${esc(s.id)}-${i}" aria-label="Ampliar print"><img src="${esc(p.src)}" alt="${esc(p.legenda)}"></button><figcaption><span class="mono">${esc(p.midia || "")}${p.t ? " · " + esc(p.t) : ""}</span> ${fmt(p.legenda)}${arq(p.midia)}</figcaption></figure>`).join("")}
         </div>
       </div>
     </article>`).join("");
@@ -269,7 +271,7 @@ pre.transcricao { font: 14px/1.7 var(--f-body); }
     const L = [];
     L.push(`## ${s.id} · ${s.titulo}`, ``, `Tipo: ${TIPOS[s.tipo] || s.tipo} · Criticidade: ${CRIT[s.criticidade] || s.criticidade}${(s.tags || []).length ? " · " + s.tags.join(", ") : ""}`);
     if (s.perfil) L.push(`Perfil: ${s.perfil}`);
-    L.push(``, `### Caminho na tela`, ...(s.caminho || []).map((p, i) => `${i + 1}. ${p}`));
+    if ((s.caminho || []).length) L.push(``, `### Caminho na tela`, ...s.caminho.map((p, i) => `${i + 1}. ${p}`));
     if (s.rota) L.push(``, `Endereço: \`${s.rota}\``);
     L.push(``, `### Onde no vídeo`, ...(s.momentos || []).map((m) => `- ${m.midia} ${m.t} (\`${nomeArq(m.midia)}\`): ${m.nota}`));
     if ((s.fala || []).length) L.push(``, `### O que foi dito`, ...s.fala.map((f) => `> ${f.midia} ${f.t} (${nomeArq(f.midia)}): "${f.texto}"`));

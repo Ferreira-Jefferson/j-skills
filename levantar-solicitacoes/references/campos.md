@@ -11,7 +11,7 @@ O `montar_relatorio.py` lê este arquivo. Texto aceita `código` entre crases e
 | `projeto` | não | Nome do produto, como o projeto escreve. |
 | `cliente` | não | Quem pediu. |
 | `data_recebimento`, `data_analise` | não | `dd/mm/aaaa`. |
-| `ambiente` | não | Perfil ativo, ambiente de demonstração, base de dados. |
+| `ambiente` | não | Perfil ativo, ambiente de demonstração, base de dados. Só o que muda a leitura das solicitações. Não diga o que a mídia não mostra. |
 | `midias` | sim | `[{ "id": "V1", "assunto": "... (S01)", "omitir": [{ "de": "60:00", "ate": "60:14", "motivo": "dado pessoal" }] }]`. O script completa nome, duração, cópias e transcrição. A transcrição sai em parágrafos de 5 min. `omitir` apaga as falas do trecho, sem deixar marca. O `motivo` fica só no JSON. O script também troca telefones por "[telefone removido]". |
 | `solicitacoes` | sim | Lista abaixo. |
 | `situacao_em` | não | `dd/mm/aaaa`: a data da última atualização das situações. |
@@ -29,7 +29,7 @@ O `montar_relatorio.py` lê este arquivo. Texto aceita `código` entre crases e
 | `criticidade` | sim | `critica`, `alta`, `media` ou `baixa`. |
 | `area` | sim | Onde fica, com `›`. Ex.: "Painel › Relatórios". |
 | `perfil` | sim | O papel que vê a tela. Ex.: "Dono da banda", "Vendedor", "Cliente final (link público)". |
-| `caminho` | sim | Passos de navegação, um por item. |
+| `caminho` | não | Passos de navegação, um por item. Tela que ainda não existe: deixe vazio. O relatório esconde a lista. |
 | `rota` | não | O endereço visto na barra do navegador ou no código. |
 | `momentos` | sim | `[{ "midia": "V1", "t": "00:22", "nota": "aponta para ..." }]`. |
 | `fala` | não | `[{ "midia": "V1", "t": "00:13", "texto": "..." }]`. Sem aspas no texto. |

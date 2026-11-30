@@ -222,9 +222,14 @@ Um trecho fora do assunto não aparece no relatório de forma nenhuma, nem como
   passos.
 - O **caminho na tela** começa no perfil e segue o clique de uma pessoa: menu,
   botão, campo, valor. Ponha em **negrito** o rótulo exato da tela. Um passo
-  por item. Se o vídeo não mostra um passo, diga isso no próprio passo.
-- O relatório mostra o **nome do arquivo** ao lado de cada tempo, fala e
-  print. O `montar_relatorio.py` faz isso a partir do ID. Use sempre o ID do
+  por item. A tela ainda não existe (ex.: feature nova)? Deixe o `caminho`
+  vazio.
+- Escreva só o que tem uso para quem implementa ou decide. Não registre a
+  ausência de algo: "o vídeo não mostra tela", "a reunião não mostra
+  defeito", "não há print". Campo sem conteúdo útil fica vazio.
+- Com 2 mídias ou mais, o relatório mostra o **nome do arquivo** ao lado de
+  cada tempo, fala e print. Com 1 mídia, o nome aparece só em "Mídias
+  recebidas". O modelo faz isso a partir do ID. Use sempre o ID do
   inventário no campo `midia`.
 - O **tempo** é `mm:ss` do início da fala ou do gesto, por vídeo (`V1 00:22`).
   Use o tempo por palavra do JSON da transcrição para acertar o segundo.
