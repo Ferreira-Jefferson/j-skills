@@ -7,8 +7,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { pastaTemp, apagar, q, HOOK } from "./testes/apoio.mjs";
-import { tratar, hashPrompt, promptDoTranscript } from "./hooks/quadro-hook.mjs";
-import { lerQuadro, lerIndice, arquivoIndice, MARCA_PROTOCOLO } from "./lib/nucleo.mjs";
+import { tratar, hashPrompt, promptDoTranscript } from "./hooks/checklist-agents-hook.mjs";
+import { lerChecklist, lerIndice, arquivoIndice, MARCA_PROTOCOLO } from "./lib/nucleo.mjs";
 
 const FIX = path.join(path.dirname(fileURLToPath(import.meta.url)), "hooks", "fixtures");
 let raiz;
@@ -45,23 +45,23 @@ function rodarHook(entrada) {
 }
 
 before(() => {
-  raiz = pastaTemp("quadro-hook-");
+  raiz = pastaTemp("checklist-agents-hook-");
   transcripts = path.join(raiz, "_transcripts");
   fs.mkdirSync(path.join(raiz, ".git"), { recursive: true });
 });
 after(() => apagar(raiz));
 
-describe("sem quadro", () => {
+describe("sem checklist", () => {
   test("UserPromptSubmit e SessionStart ficam em silêncio", () => {
     assert.equal(tratar(fx("user-prompt-submit")), null);
     assert.equal(tratar(fx("session-start-startup", { source: "resume" })), null);
     const r = rodarHook(fx("user-prompt-submit"));
     assert.equal(r.status, 0);
     assert.equal(r.stdout, "");
-    console.log(`\n--- UserPromptSubmit sem quadro: ${r.ms.toFixed(0)} ms (processo inteiro) ---`);
+    console.log(`\n--- UserPromptSubmit sem checklist: ${r.ms.toFixed(0)} ms (processo inteiro) ---`);
   });
 
-  test("SubagentStart/Stop sem quadro não fazem nada", () => {
+  test("SubagentStart/Stop sem checklist não fazem nada", () => {
     assert.equal(tratar(fx("subagent-start")), null);
     assert.equal(tratar(fx("subagent-stop")), null);
   });
@@ -82,60 +82,60 @@ describe("PreToolUse na ferramenta Agent", () => {
     assert.equal(hso.updatedInput, undefined, "o hook não pode mudar o input (auto mode recusa)");
     assert.equal(hso.permissionDecision, undefined, "o hook não deve aprovar a chamada sozinho");
     assert.match(hso.additionalContext, /este subagente é A1/);
-    const qd = lerQuadro(raiz, SID);
+    const qd = lerChecklist(raiz, SID);
     assert.equal(qd.agentes.A1.tool_use_id, TOOL_USE_ID);
     assert.equal(qd.agentes.A1.prompt_hash, hashPrompt(e.tool_input.prompt));
     assert.equal(qd.agentes.A1.tarefa, "Rodar echo no Bash");
     assert.equal(qd.agentes.A1.status, "pendente");
     // A pasta do projeto só nasce na 1ª escrita do CLI. Até lá, a reserva mora no índice global.
-    assert.equal(fs.existsSync(path.join(raiz, ".claude", "quadro")), false, "a reserva não cria pasta no projeto");
+    assert.equal(fs.existsSync(path.join(raiz, ".claude", "checklist-agents")), false, "a reserva não cria pasta no projeto");
     const idx = lerIndice(SID);
     assert.equal(idx.raiz, raiz);
     assert.equal(idx.rascunho.agentes.A1.tool_use_id, TOOL_USE_ID);
     console.log(`\n--- PreToolUse(Agent) com escrita: ${r.ms.toFixed(0)} ms ---`);
   });
 
-  test("usa o rótulo que o orquestrador registrou ([quadro A2] no prompt)", () => {
-    // A 1ª escrita do CLI cria o quadro do projeto a partir do rascunho (A1 vem junto).
+  test("usa o rótulo que o orquestrador registrou ([checklist-agents A2] no prompt)", () => {
+    // A 1ª escrita do CLI cria o checklist do projeto a partir do rascunho (A1 vem junto).
     assert.equal(q(raiz, SID, "agente", "--tarefa", "Revisar docs", "--item", "Ler README").codigo, 0);
-    assert.equal(fs.readFileSync(path.join(raiz, ".claude", "quadro", ".gitignore"), "utf8"), "*\n");
-    const proj = JSON.parse(fs.readFileSync(path.join(raiz, ".claude", "quadro", SID, "quadro.json"), "utf8"));
+    assert.equal(fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", ".gitignore"), "utf8"), "*\n");
+    const proj = JSON.parse(fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", SID, "checklist.json"), "utf8"));
     assert.deepEqual(Object.keys(proj.agentes), ["A1", "A2"]);
     assert.equal(proj.agentes.A1.tool_use_id, TOOL_USE_ID);
     assert.equal(lerIndice(SID).rascunho, null, "o rascunho sai do índice");
-    const evs = fs.readFileSync(path.join(raiz, ".claude", "quadro", SID, "eventos.jsonl"), "utf8");
+    const evs = fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", SID, "eventos.jsonl"), "utf8");
     assert.match(evs, /"acao":"reservar","agente":"A1"[\s\S]*"acao":"materializar"/);
     const e = fx("pre-tool-use-agent", { tool_use_id: "toolu_X2" });
-    e.tool_input = { ...e.tool_input, prompt: "[quadro A2] Revise o README." };
+    e.tool_input = { ...e.tool_input, prompt: "[checklist-agents A2] Revise o README." };
     const out = tratar(e);
     assert.equal(out.hookSpecificOutput.updatedInput, undefined);
     assert.match(out.hookSpecificOutput.additionalContext, /este subagente é A2\./);
-    assert.equal(lerQuadro(raiz, SID).agentes.A2.tool_use_id, "toolu_X2");
+    assert.equal(lerChecklist(raiz, SID).agentes.A2.tool_use_id, "toolu_X2");
   });
 
-  test("não reserva: protocolo já no prompt, [sem-quadro] e tipos ignorados", () => {
+  test("não reserva: protocolo já no prompt, [sem-checklist] e tipos ignorados", () => {
     const e = fx("pre-tool-use-agent");
     e.tool_input = { ...e.tool_input, prompt: `x\n${MARCA_PROTOCOLO}` };
     assert.equal(tratar(e), null);
-    e.tool_input = { ...e.tool_input, prompt: "pesquisa rápida [sem-quadro]" };
+    e.tool_input = { ...e.tool_input, prompt: "pesquisa rápida [sem-checklist]" };
     assert.equal(tratar(e), null);
     e.tool_input = { ...e.tool_input, prompt: "leia a página", subagent_type: "web-fetch" };
     assert.equal(tratar(e), null);
-    assert.equal(Object.keys(lerQuadro(raiz, SID).agentes).length, 2);
+    assert.equal(Object.keys(lerChecklist(raiz, SID).agentes).length, 2);
   });
 
   test("nunca devolve updatedInput (marca em uso, chamada aninhada, sem marca)", () => {
     const S = "sessao-sem-updated";
     const variantes = [
-      { prompt: "[quadro A1] primeiro" },
-      { prompt: "[quadro A1] de novo: A1 já reservado e ligado" },
+      { prompt: "[checklist-agents A1] primeiro" },
+      { prompt: "[checklist-agents A1] de novo: A1 já reservado e ligado" },
       { prompt: "sem marca" },
     ];
     for (const [i, v] of variantes.entries()) {
       const e = fx("pre-tool-use-agent", { session_id: S, tool_use_id: `tv${i}` });
       e.tool_input = { ...e.tool_input, ...v };
       if (i === 1) {
-        const qd = lerQuadro(raiz, S);
+        const qd = lerChecklist(raiz, S);
         assert.ok(qd.agentes.A1);
         tratar({ ...fx("subagent-start"), session_id: S, agent_id: "ja-ligado" });
       }
@@ -145,7 +145,7 @@ describe("PreToolUse na ferramenta Agent", () => {
       assert.equal(out.hookSpecificOutput.updatedInput, undefined, `variante ${i}`);
       assert.deepEqual(Object.keys(out.hookSpecificOutput).sort(), ["additionalContext", "hookEventName"]);
     }
-    const qd = lerQuadro(raiz, S);
+    const qd = lerChecklist(raiz, S);
     assert.match(JSON.stringify(Object.keys(qd.agentes)), /A1.*A2.*A3/);
     assert.equal(qd.agentes.A3.pai, "A1");
   });
@@ -158,11 +158,11 @@ describe("SubagentStart", () => {
     const out = tratar(fx("subagent-start"));
     const ctx = out.hookSpecificOutput.additionalContext;
     assert.equal(out.hookSpecificOutput.hookEventName, "SubagentStart");
-    assert.match(ctx, /^\[quadro A1\] Protocolo do quadro\. Você é A1\./);
+    assert.match(ctx, /^\[checklist-agents A1\] Protocolo do checklist\. Você é A1\./);
     assert.match(ctx, new RegExp(`--sessao ${SID} --raiz ".+" --eu A1`), "sem o atalho, o protocolo leva o caminho completo");
     assert.match(ctx, /1º: `agente --tarefa/);
     assert.match(ctx, /RECADO de orq .*Use a porta 8080/);
-    const a = lerQuadro(raiz, SID).agentes.A1;
+    const a = lerChecklist(raiz, SID).agentes.A1;
     assert.equal(a.agent_id, AGENT_ID);
     assert.equal(a.status, "ativo");
     // Recado entregue uma vez.
@@ -175,7 +175,7 @@ describe("SubagentStart", () => {
     assert.match(ctx, /Você é A2\./);
     assert.match(ctx, /--eu A2/);
     assert.match(ctx, /seus itens já estão registrados/);
-    assert.equal(lerQuadro(raiz, SID).agentes.A2.agent_id, "bbbb0000");
+    assert.equal(lerChecklist(raiz, SID).agentes.A2.agent_id, "bbbb0000");
   });
 
   test("fila FIFO: no auto mode os 2 PreToolUse vêm antes dos 2 SubagentStart, na mesma ordem", () => {
@@ -190,7 +190,7 @@ describe("SubagentStart", () => {
     assert.match(ca, /Você é A1\.[\s\S]*Rótulo provisório/);
     assert.match(cb, /Você é A2\./);
     assert.doesNotMatch(cb, /Rótulo provisório/);
-    const qd = lerQuadro(raiz, S);
+    const qd = lerChecklist(raiz, S);
     assert.equal(qd.agentes.A1.agent_id, "id-a");
     assert.equal(qd.agentes.A2.agent_id, "id-b");
   });
@@ -209,25 +209,25 @@ describe("SubagentStart", () => {
     fs.writeFileSync(arq, JSON.stringify(idx));
     const out = tratar({ ...fx("subagent-start"), session_id: S, agent_id: "id-atual" });
     assert.match(out.hookSpecificOutput.additionalContext, /Você é A2\./);
-    assert.equal(lerQuadro(raiz, S).agentes.A2.agent_id, "id-atual");
-    assert.equal(lerQuadro(raiz, S).agentes.A1.agent_id, null);
+    assert.equal(lerChecklist(raiz, S).agentes.A2.agent_id, "id-atual");
+    assert.equal(lerChecklist(raiz, S).agentes.A1.agent_id, null);
   });
 });
 
 
 describe("SubagentStop", () => {
-  test("bloqueia uma vez quem não fechou o quadro", () => {
+  test("bloqueia uma vez quem não fechou o checklist", () => {
     const out = tratar(fx("subagent-stop"));
     assert.equal(out.decision, "block");
     assert.match(out.reason, /você é A1 e ainda não fechou/);
     assert.match(out.reason, /--eu A1 fim concluido/);
     assert.match(out.reason, /repita sua resposta final/);
-    assert.equal(lerQuadro(raiz, SID).agentes.A1.bloqueio_stop, true);
+    assert.equal(lerChecklist(raiz, SID).agentes.A1.bloqueio_stop, true);
   });
 
   test("com stop_hook_active não bloqueia e marca 'encerrou sem atualizar'", () => {
     assert.equal(tratar(fx("subagent-stop-hook-ativo")), null);
-    const a = lerQuadro(raiz, SID).agentes.A1;
+    const a = lerChecklist(raiz, SID).agentes.A1;
     assert.equal(a.status, "sem-atualizar");
     assert.match(q(raiz, SID, "ver").saida, /A1 · Rodar echo no Bash · 0\/0 · encerrou sem atualizar/);
   });
@@ -236,21 +236,21 @@ describe("SubagentStop", () => {
     q(raiz, SID, "--eu", "A2", "fim", "concluido", "--nota", "README revisado");
     const out = tratar(fx("subagent-stop", { agent_id: "bbbb0000", agent_transcript_path: undefined }));
     assert.equal(out, null);
-    assert.equal(lerQuadro(raiz, SID).agentes.A2.status, "concluido");
+    assert.equal(lerChecklist(raiz, SID).agentes.A2.status, "concluido");
   });
 
-  test("sem Bash: a resposta com QUADRO-SEM-BASH encerra sem bloquear", () => {
+  test("sem Bash: a resposta com CHECKLIST-AGENTS-SEM-BASH encerra sem bloquear", () => {
     const e = fx("pre-tool-use-agent", { tool_use_id: "toolu_X3" });
     e.tool_input = { ...e.tool_input, prompt: "revise", subagent_type: "egm:egm-style" };
     tratar(e);
     gravarMeta("cccc0000", "toolu_X3");
     tratar(fx("subagent-start", { agent_id: "cccc0000", agent_type: "egm:egm-style" }));
-    const out = tratar(fx("subagent-stop", { agent_id: "cccc0000", agent_transcript_path: undefined, last_assistant_message: "Revisão feita. QUADRO-SEM-BASH" }));
+    const out = tratar(fx("subagent-stop", { agent_id: "cccc0000", agent_transcript_path: undefined, last_assistant_message: "Revisão feita. CHECKLIST-AGENTS-SEM-BASH" }));
     assert.equal(out, null);
-    assert.equal(lerQuadro(raiz, SID).agentes.A3.status, "sem-bash");
+    assert.equal(lerChecklist(raiz, SID).agentes.A3.status, "sem-bash");
   });
 
-  test("agente sem rótulo no quadro (ex.: web-fetch) passa direto", () => {
+  test("agente sem rótulo no checklist (ex.: web-fetch) passa direto", () => {
     assert.equal(tratar(fx("subagent-stop", { agent_id: "dddd0000", agent_transcript_path: undefined })), null);
   });
 });
@@ -274,8 +274,8 @@ describe("dois subagentes do mesmo tipo em paralelo: casamento do rótulo", () =
       agent_id: id,
       tool_input: { command: comando },
     });
-  const cli = (rot, resto) => `node "C:/x/quadro.mjs" --sessao ${S2} --raiz "${raiz.replace(/\\/g, "/")}" --eu ${rot} ${resto}`;
-  const P1 = "[quadro A1] Primeiro: conte as linhas.";
+  const cli = (rot, resto) => `node "C:/x/checklist-agents.mjs" --sessao ${S2} --raiz "${raiz.replace(/\\/g, "/")}" --eu ${rot} ${resto}`;
+  const P1 = "[checklist-agents A1] Primeiro: conte as linhas.";
   const P2 = "Segundo: rode echo.";
 
   test("a fila erra no início; o primeiro comando do CLI corrige pelo prompt do transcript", () => {
@@ -299,7 +299,7 @@ describe("dois subagentes do mesmo tipo em paralelo: casamento do rótulo", () =
     assert.equal(neg.hookSpecificOutput.updatedInput, undefined);
     assert.match(neg.hookSpecificOutput.permissionDecisionReason, /você é A2, não A1.*--eu A2/);
     assert.match(neg.hookSpecificOutput.permissionDecisionReason, /ainda não tem itens: rode .*--eu A2 agente --tarefa/);
-    let qd = lerQuadro(raiz, S2);
+    let qd = lerChecklist(raiz, S2);
     assert.equal(qd.agentes.A2.agent_id, "id-2");
     assert.equal(qd.agentes.A1.agent_id, null, "a troca devolve o A1 à fila");
     assert.equal(qd.agentes.A1.recados[0].lido_em, null, "o recado do A1 continua guardado");
@@ -313,15 +313,15 @@ describe("dois subagentes do mesmo tipo em paralelo: casamento do rótulo", () =
     assert.doesNotMatch(s1, /Rótulo provisório/);
     gravarTranscript("id-1", P1);
     assert.equal(bash("id-1", cli("A1", "ver --agente A1")), null);
-    qd = lerQuadro(raiz, S2);
+    qd = lerChecklist(raiz, S2);
     assert.equal(qd.agentes.A1.agent_id, "id-1");
     assert.equal(qd.agentes.A2.agent_id, "id-2");
     assert.ok(qd.agentes.A1.verificado && qd.agentes.A2.verificado);
-    const evs = fs.readFileSync(path.join(raiz, ".claude", "quadro", S2, "eventos.jsonl"), "utf8");
+    const evs = fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", S2, "eventos.jsonl"), "utf8");
     assert.match(evs, /"acao":"verificar","agente":"A2","agent_id":"id-2","via":"prompt","usado":"A1","corrigido":true/);
   });
 
-  test("comandos que não são do quadro, do orquestrador ou já conferidos passam direto", () => {
+  test("comandos que não são do checklist, do orquestrador ou já conferidos passam direto", () => {
     assert.equal(bash("id-1", "ls -la"), null);
     assert.equal(bash("id-1", cli("A1", "item inicio 1")), null);
     const sem = fx("pre-tool-use-bash-no-subagente", { session_id: S2, tool_input: { command: cli("A2", "ver") } });
@@ -331,7 +331,7 @@ describe("dois subagentes do mesmo tipo em paralelo: casamento do rótulo", () =
 
   test("SubagentStop confirma o rótulo pelo prompt do transcript e corrige a troca", () => {
     // Estraga o mapa de propósito: troca os dois ids.
-    const arq = path.join(raiz, ".claude", "quadro", S2, "quadro.json");
+    const arq = path.join(raiz, ".claude", "checklist-agents", S2, "checklist.json");
     const qd = JSON.parse(fs.readFileSync(arq, "utf8"));
     qd.agentes.A1.agent_id = "id-2";
     qd.agentes.A2.agent_id = "id-1";
@@ -339,10 +339,10 @@ describe("dois subagentes do mesmo tipo em paralelo: casamento do rótulo", () =
     const tr = path.join(dir(), "agent-id-2.jsonl");
     const out = tratar({ ...fx("subagent-stop"), session_id: S2, agent_id: "id-2", agent_transcript_path: tr });
     assert.match(out.reason, /você é A2/);
-    const depois = lerQuadro(raiz, S2);
+    const depois = lerChecklist(raiz, S2);
     assert.equal(depois.agentes.A2.agent_id, "id-2");
     assert.equal(depois.agentes.A1.agent_id, "id-1");
-    assert.match(fs.readFileSync(path.join(raiz, ".claude", "quadro", S2, "eventos.jsonl"), "utf8"), /"acao":"corrigir-mapa","agente":"A2","agent_id":"id-2","via":"prompt"/);
+    assert.match(fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", S2, "eventos.jsonl"), "utf8"), /"acao":"corrigir-mapa","agente":"A2","agent_id":"id-2","via":"prompt"/);
   });
 
   test("SubagentHandback sem 'fim': recusa uma vez; na 2ª passa e o Stop marca 'encerrou sem atualizar'", () => {
@@ -356,15 +356,15 @@ describe("dois subagentes do mesmo tipo em paralelo: casamento do rótulo", () =
     assert.match(neg.hookSpecificOutput.permissionDecisionReason, /chame SubagentHandback de novo/);
     assert.equal(entrega("id-1"), null, "a segunda entrega passa");
     assert.equal(tratar({ ...fx("subagent-stop"), session_id: S2, agent_id: "id-1", agent_transcript_path: path.join(dir(), "agent-id-1.jsonl") }), null);
-    assert.equal(lerQuadro(raiz, S2).agentes.A1.status, "sem-atualizar");
-    // Quem fechou com "fim" ou respondeu QUADRO-SEM-BASH entrega direto.
+    assert.equal(lerChecklist(raiz, S2).agentes.A1.status, "sem-atualizar");
+    // Quem fechou com "fim" ou respondeu CHECKLIST-AGENTS-SEM-BASH entrega direto.
     assert.equal(entrega("id-1"), null);
     q(raiz, S2, "agente", "--tarefa", "Outro", "--item", "x");
     const e = fx("pre-tool-use-agent", { session_id: S2, tool_use_id: "t3" });
-    e.tool_input = { ...e.tool_input, prompt: "[quadro A3] terceiro" };
+    e.tool_input = { ...e.tool_input, prompt: "[checklist-agents A3] terceiro" };
     tratar(e);
     inicio("id-3");
-    assert.equal(entrega("id-3", "Sem Bash aqui. QUADRO-SEM-BASH"), null);
+    assert.equal(entrega("id-3", "Sem Bash aqui. CHECKLIST-AGENTS-SEM-BASH"), null);
   });
 
   test("prompt do transcript em blocos de texto também serve", () => {
@@ -387,13 +387,13 @@ describe("contexto da sessão", () => {
     const out = tratar(fx("user-prompt-submit"));
     const ctx = out.hookSpecificOutput.additionalContext;
     assert.equal(out.hookSpecificOutput.hookEventName, "UserPromptSubmit");
-    assert.match(ctx, /^Quadro de subagentes desta sessão/);
+    assert.match(ctx, /^Checklist de subagentes desta sessão/);
     assert.match(ctx, /A4 · Escrever testes · 0\/1 · aguardando início/);
     assert.match(ctx, /Encerrados: A1 encerrou sem atualizar, A2 concluído, A3 sem Bash/);
     console.log(`\n--- contexto injetado (${ctx.length} caracteres) ---\n${ctx}`);
   });
 
-  test("UserPromptSubmit não repete o resumo se o quadro não mudou", () => {
+  test("UserPromptSubmit não repete o resumo se o checklist não mudou", () => {
     assert.equal(tratar(fx("user-prompt-submit")), null);
     q(raiz, SID, "--eu", "A4", "item", "inicio", "1");
     assert.match(tratar(fx("user-prompt-submit")).hookSpecificOutput.additionalContext, /A4 · Escrever testes · 0\/1 · agora: Casos felizes/);
@@ -418,26 +418,26 @@ describe("robustez", () => {
     assert.equal(tratar(fx("user-prompt-submit", { session_id: "../../x" })), null);
   });
 
-  test("quadro.json corrompido: o hook não quebra e grava o erro no log", () => {
-    const arq = path.join(raiz, ".claude", "quadro", SID, "quadro.json");
+  test("checklist.json corrompido: o hook não quebra e grava o erro no log", () => {
+    const arq = path.join(raiz, ".claude", "checklist-agents", SID, "checklist.json");
     const bom = fs.readFileSync(arq, "utf8");
     fs.writeFileSync(arq, "{corrompido");
     try {
       const r = rodarHook(fx("user-prompt-submit"));
       assert.equal(r.status, 0);
       assert.equal(r.stdout, "");
-      assert.match(fs.readFileSync(path.join(raiz, ".claude", "quadro", "hook-erros.log"), "utf8"), /UserPromptSubmit/);
+      assert.match(fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", "hook-erros.log"), "utf8"), /UserPromptSubmit/);
     } finally {
       fs.writeFileSync(arq, bom);
     }
   });
 
-  test("QUADRO_DESLIGADO=1 desliga todos os hooks", () => {
-    process.env.QUADRO_DESLIGADO = "1";
+  test("CHECKLIST_AGENTS_DESLIGADO=1 desliga todos os hooks", () => {
+    process.env.CHECKLIST_AGENTS_DESLIGADO = "1";
     try {
       assert.equal(tratar(fx("user-prompt-submit")), null);
     } finally {
-      delete process.env.QUADRO_DESLIGADO;
+      delete process.env.CHECKLIST_AGENTS_DESLIGADO;
     }
   });
 
@@ -463,7 +463,7 @@ describe("robustez", () => {
     }
     const custo = mediana(hooks) - mediana(vazios);
     console.log(`
---- UserPromptSubmit com quadro ativo: hook ${mediana(hooks).toFixed(0)} ms, node vazio ${mediana(vazios).toFixed(0)} ms, custo ${custo.toFixed(0)} ms ---`);
+--- UserPromptSubmit com checklist ativo: hook ${mediana(hooks).toFixed(0)} ms, node vazio ${mediana(vazios).toFixed(0)} ms, custo ${custo.toFixed(0)} ms ---`);
     assert.ok(custo < 250, `custo do hook ${custo.toFixed(0)} ms acima do node vazio`);
   });
 });

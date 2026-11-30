@@ -7,7 +7,7 @@ O vigia nunca mata nem reinicia o processo.
 Esta pasta é a cópia canônica. Chame o vigia pelo caminho absoluto, de qualquer projeto:
 
 ```bash
-bash "C:/Users/Lenovo/Documents/Personal/study/JSkills/vigia/vigia.sh" --help
+bash "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/vigia/vigia.sh" --help
 ```
 
 ## Os dois modos
@@ -22,7 +22,7 @@ bash "C:/Users/Lenovo/Documents/Personal/study/JSkills/vigia/vigia.sh" --help
 sucesso `0`, falha `10`, travado `11`, sem-codigo `12`. A sessão lê o resumo e decide o que fazer.
 
 ```bash
-bash "C:/Users/Lenovo/Documents/Personal/study/JSkills/vigia/vigia.sh" \
+bash "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/vigia/vigia.sh" \
     --ciclo 5 --so-avisar treino 12345 logs/treino.log saida/
 ```
 
@@ -31,7 +31,7 @@ restrita de ferramentas. O agente valida, corrige o que é seguro e grava o rela
 em `.claude/vigia/resultado-<nome>.md` ou `relatorio-<caso>-<nome>.md`.
 
 ```powershell
-pwsh -NoProfile -File C:/Users/Lenovo/Documents/Personal/study/JSkills/vigia/lancar.ps1 -Agendar `
+pwsh -NoProfile -File C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/vigia/lancar.ps1 -Agendar `
     -Projeto C:\proj -Nome treino -Id 12345 -Log C:\proj\logs\treino.log -Pasta C:\proj\saida -Ciclo 10
 ```
 

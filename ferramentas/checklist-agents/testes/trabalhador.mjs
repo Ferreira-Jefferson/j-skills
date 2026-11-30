@@ -1,7 +1,7 @@
 // Processo de carga do teste de concorrência.
 // Uso: node trabalhador.mjs <raiz> <sessao> <rotulo> <n>
 // Registra o agente, inclui n itens, conclui cada um e deixa um recado para o vizinho.
-import { rodar } from "../quadro.mjs";
+import { rodar } from "../checklist-agents.mjs";
 
 const [raiz, sessao, rotulo, nTxt] = process.argv.slice(2);
 const n = Number(nTxt);

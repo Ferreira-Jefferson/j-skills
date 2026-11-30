@@ -1,4 +1,4 @@
-// Testes de concorrência: vários processos escrevem no mesmo quadro ao mesmo tempo.
+// Testes de concorrência: vários processos escrevem no mesmo checklist ao mesmo tempo.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,7 +26,7 @@ test("16 processos em paralelo: nenhuma escrita perdida e JSON sempre válido", 
   pastas.push(raiz);
   const S = "carga";
   q(raiz, S, "criar");
-  const arq = path.join(pastaSessao(raiz, S), "quadro.json");
+  const arq = path.join(pastaSessao(raiz, S), "checklist.json");
   const N_PROC = 16;
   const N_ITENS = 10;
 

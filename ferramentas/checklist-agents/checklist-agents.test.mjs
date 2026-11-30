@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { q, pastaTemp, apagar, CLI } from "./testes/apoio.mjs";
-import { resumo, lerQuadro } from "./lib/nucleo.mjs";
+import { resumo, lerChecklist } from "./lib/nucleo.mjs";
 
 let raiz;
 before(() => {
@@ -16,12 +16,12 @@ after(() => apagar(raiz));
 const S = "sessao-teste";
 
 describe("criar", () => {
-  test("cria o quadro, o .gitignore e é idempotente", () => {
+  test("cria o checklist, o .gitignore e é idempotente", () => {
     const r1 = q(raiz, S, "criar");
     assert.equal(r1.codigo, 0, r1.erro);
-    assert.match(r1.saida, /quadro criado/);
-    assert.equal(fs.readFileSync(path.join(raiz, ".claude", "quadro", ".gitignore"), "utf8"), "*\n");
-    for (const f of ["quadro.json", "quadro.md", "eventos.jsonl"]) assert.ok(fs.existsSync(path.join(raiz, ".claude", "quadro", S, f)), f);
+    assert.match(r1.saida, /checklist criado/);
+    assert.equal(fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", ".gitignore"), "utf8"), "*\n");
+    for (const f of ["checklist.json", "checklist.md", "eventos.jsonl"]) assert.ok(fs.existsSync(path.join(raiz, ".claude", "checklist-agents", S, f)), f);
     const r2 = q(raiz, S, "criar");
     assert.equal(r2.codigo, 0);
     assert.match(r2.saida, /já existe/);
@@ -87,9 +87,9 @@ describe("item", () => {
     assert.match(d, /3 \[-\] Implementar — removido por A1: já existia/);
     assert.match(d, /4 \[ \] Revisar código \(incluído por A1: pedido no review\)/);
     assert.match(d, /5 \[ \] Atualizar changelog\n/);
-    const qd = lerQuadro(raiz, S);
+    const qd = lerChecklist(raiz, S);
     assert.equal(qd.agentes.A1.itens[4].por, "orq");
-    const ev = fs.readFileSync(path.join(raiz, ".claude", "quadro", S, "eventos.jsonl"), "utf8");
+    const ev = fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", S, "eventos.jsonl"), "utf8");
     assert.match(ev, /"por":"A1","acao":"item-rm","agente":"A1","item":3,"motivo":"já existia"/);
   });
 
@@ -138,7 +138,7 @@ describe("recado", () => {
 describe("ver e fim", () => {
   test("ver compacto: uma linha por agente no formato combinado", () => {
     const linhas = q(raiz, S, "ver").saida.trim().split("\n");
-    assert.match(linhas[0], /^Quadro sessao-t · 3 ativos de 3$/);
+    assert.match(linhas[0], /^Checklist sessao-t · 3 ativos de 3$/);
     assert.match(linhas[1], /^A1 · Criar endpoint de login · 1\/4 · agora: Revisar código · há poucos s · 1 recado não lido$/);
     assert.match(linhas[2], /^A2 · Revisar docs · 0\/2 · próximo: Ler README · há poucos s · 1 recado não lido$/);
   });
@@ -161,8 +161,8 @@ describe("ver e fim", () => {
     assert.doesNotMatch(v, /A2 · /);
   });
 
-  test("quadro.md acompanha o JSON", () => {
-    const md = fs.readFileSync(path.join(raiz, ".claude", "quadro", S, "quadro.md"), "utf8");
+  test("checklist.md acompanha o JSON", () => {
+    const md = fs.readFileSync(path.join(raiz, ".claude", "checklist-agents", S, "checklist.md"), "utf8");
     assert.match(md, /## A1 — Criar endpoint de login/);
     assert.match(md, /~~Implementar~~ \(removido por A1: já existia\)/);
   });
@@ -172,32 +172,32 @@ describe("sessão", () => {
   test("sessão inexistente dá código 3; sessão inválida dá código 2", () => {
     const r = q(raiz, "nao-existe", "ver");
     assert.equal(r.codigo, 3);
-    assert.match(r.erro, /sessão sem quadro: nao-existe/);
+    assert.match(r.erro, /sessão sem checklist: nao-existe/);
     assert.equal(q(raiz, "nao-existe", "--eu", "A1", "item", "inicio", "1").codigo, 3);
     assert.equal(q(raiz, "../fora", "ver").codigo, 2);
   });
 
   test("sem --sessao e sem env: usa a sessão mais recente do projeto", () => {
-    const salvo = { a: process.env.CLAUDE_CODE_SESSION_ID, b: process.env.QUADRO_SESSAO };
+    const salvo = { a: process.env.CLAUDE_CODE_SESSION_ID, b: process.env.CHECKLIST_AGENTS_SESSAO };
     delete process.env.CLAUDE_CODE_SESSION_ID;
-    delete process.env.QUADRO_SESSAO;
+    delete process.env.CHECKLIST_AGENTS_SESSAO;
     try {
       q(raiz, "outra", "criar");
       const r = q(raiz, null, "ver");
       assert.equal(r.codigo, 0, r.erro);
-      assert.match(r.saida, /^Quadro outra/);
+      assert.match(r.saida, /^Checklist outra/);
       // "criar" sem sessão não adivinha.
       assert.equal(q(raiz, null, "criar").codigo, 2);
       process.env.CLAUDE_CODE_SESSION_ID = S;
-      assert.match(q(raiz, null, "ver").saida, /^Quadro sessao-t/);
+      assert.match(q(raiz, null, "ver").saida, /^Checklist sessao-t/);
     } finally {
       if (salvo.a === undefined) delete process.env.CLAUDE_CODE_SESSION_ID;
       else process.env.CLAUDE_CODE_SESSION_ID = salvo.a;
-      if (salvo.b !== undefined) process.env.QUADRO_SESSAO = salvo.b;
+      if (salvo.b !== undefined) process.env.CHECKLIST_AGENTS_SESSAO = salvo.b;
     }
   });
 
-  test("sessoes lista os quadros do projeto", () => {
+  test("sessoes lista os checklists do projeto", () => {
     const r = q(raiz, null, "sessoes");
     assert.match(r.saida, /sessao-teste · 3 agentes · 2 ativos/);
     assert.match(r.saida, /outra · 0 agentes/);
@@ -209,7 +209,7 @@ describe("processo real", () => {
     const run = (...a) => spawnSync(process.execPath, [CLI, "--raiz", raiz, "--sessao", S, ...a], { encoding: "utf8" });
     const ok = run("ver");
     assert.equal(ok.status, 0);
-    assert.match(ok.stdout, /^Quadro sessao-t/);
+    assert.match(ok.stdout, /^Checklist sessao-t/);
     assert.equal(run("comando-x").status, 2);
     assert.equal(run("--eu", "A1", "item", "feito", "1", "--nota", "z".repeat(81)).status, 2);
     assert.equal(spawnSync(process.execPath, [CLI], { encoding: "utf8" }).status, 2);
@@ -233,7 +233,7 @@ describe("tamanho do resumo", () => {
       const txt = q(r2, "m", "ver").saida;
       console.log(`\n--- ver com 3 agentes × 10 itens (${[...txt].length} caracteres) ---\n${txt}`);
       assert.ok([...txt].length < 500, `resumo com ${[...txt].length} caracteres`);
-      const curto = resumo(lerQuadro(r2, "m"), { soAtivos: true });
+      const curto = resumo(lerChecklist(r2, "m"), { soAtivos: true });
       assert.ok(curto.split("\n").length === 4);
     } finally {
       apagar(r2);

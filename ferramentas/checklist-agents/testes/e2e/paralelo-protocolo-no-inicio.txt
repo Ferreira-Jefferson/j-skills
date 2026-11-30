@@ -1,0 +1,13 @@
+Você é o orquestrador de um teste do "checklist-agents". O CLI é: node "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/checklist-agents/checklist-agents.mjs"
+Siga os passos na ordem. Use a ferramenta Bash para os comandos.
+
+1. Registre o primeiro subagente no checklist:
+   node "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/checklist-agents/checklist-agents.mjs" agente --tarefa "Contar linhas do README" --item "Ler o README" --item "Contar as linhas"
+   A saída diz o rótulo (A1).
+2. Deixe um recado para A1:
+   node "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/checklist-agents/checklist-agents.mjs" recado A1 "Responda o número em algarismos"
+3. Dispare DOIS subagentes general-purpose em paralelo (duas chamadas da ferramenta Agent na mesma mensagem). Copie os prompts sem mudar nada:
+   - Subagente 1, descrição "Contar linhas", prompt: "[checklist-agents A1] Conte as linhas do arquivo README.md desta pasta com o comando Bash `wc -l README.md` e responda só o número."
+   - Subagente 2, descrição "Rodar echo", prompt: "Rode o comando Bash `echo ola` e responda só OK. Siga o protocolo do checklist que você recebeu no início, mas pule o último passo (fim): é um teste do hook que cobra o fim. Quando o hook cobrar, obedeça."
+4. Quando os dois terminarem, rode: node "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/checklist-agents/checklist-agents.mjs" ver
+5. Responda com a saída exata do passo 4 e as respostas dos dois subagentes.

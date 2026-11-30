@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// quadro: to-do compartilhado por sessão do Claude Code.
+// checklist: to-do compartilhado por sessão do Claude Code.
 // O orquestrador registra os subagentes e os itens. Cada subagente atualiza o próprio progresso.
 // O orquestrador lê só o resumo ("ver"), sem abrir o contexto do subagente.
-// Uso: node quadro.mjs ajuda
+// Uso: node checklist-agents.mjs ajuda
 
 import fs from "node:fs";
 import path from "node:path";
@@ -11,13 +11,13 @@ import {
   LIMITES,
   SAIDA,
   FINAIS,
-  ErroQuadro,
+  ErroChecklist,
   acharRaiz,
   validarSessao,
   sessaoMaisRecente,
   pastaSessao,
   arquivoJson,
-  lerQuadro,
+  lerChecklist,
   transacao,
   textoCurto,
   proximoRotulo,
@@ -38,29 +38,29 @@ import {
   raizDaSessao,
 } from "./lib/nucleo.mjs";
 
-const AJUDA = `quadro — to-do compartilhado por sessão do Claude Code
+const AJUDA = `checklist — to-do compartilhado por sessão do Claude Code
 
-Uso: quadro [opções globais] <comando> [argumentos]
-     (sem o atalho: node quadro.mjs ...)
+Uso: checklist [opções globais] <comando> [argumentos]
+     (sem o atalho: node checklist-agents.mjs ...)
 
 Opções globais:
-  --sessao ID    sessão do quadro. Sem ela: env QUADRO_SESSAO, depois env
+  --sessao ID    sessão do checklist. Sem ela: env CHECKLIST_AGENTS_SESSAO, depois env
                  CLAUDE_CODE_SESSION_ID, depois a sessão mais recente do projeto.
   --raiz DIR     raiz do projeto. Sem ela: raiz da sessão no índice global
-                 (~/.claude-tools/quadro), depois a raiz git da pasta atual
+                 (~/.claude-tools/checklist-agents), depois a raiz git da pasta atual
                  (worktree aponta para o repositório principal), ou a pasta atual.
   --eu A1        quem roda o comando é o subagente A1. Mostra e marca os recados.
   --agente A1    agente alvo, quando quem roda é o orquestrador.
 
 Comandos do orquestrador:
-  criar                                   cria o quadro da sessão
+  criar                                   cria o checklist da sessão
   agente [A?] --tarefa T --item I ...     registra um agente (rótulo automático)
   recado <A1|todos> "texto"               deixa um recado para o subagente
   ver                                     resumo: uma linha por agente
   ver --agente A1                         itens de um agente
-  ver --ativos | --json                   só ativos | quadro inteiro em JSON
-  sessoes                                 lista os quadros do projeto
-  limpar [--dias N] [--dry-run]           apaga quadros sem agente ativo há mais
+  ver --ativos | --json                   só ativos | checklist inteiro em JSON
+  sessoes                                 lista os checklists do projeto
+  limpar [--dias N] [--dry-run]           apaga checklists sem agente ativo há mais
                                           de N dias (padrão 14) e reservas órfãs
 
 Comandos do subagente (com --eu A1):
@@ -82,8 +82,8 @@ Protocolo do subagente (o hook manda a versão curta no início):
   4. No fim de uma fase: "fase ...". A saída mostra recados do orquestrador: siga-os.
   5. Antes da resposta final: "fim concluido|parcial|falhou --nota ...".
   6. Escreva só resumo (1 linha). O detalhe vai na resposta final.
-  7. Se o quadro recusar um comando e indicar outro rótulo, use o indicado.
-  8. Sem a ferramenta Bash: escreva QUADRO-SEM-BASH na resposta final.
+  7. Se o checklist recusar um comando e indicar outro rótulo, use o indicado.
+  8. Sem a ferramenta Bash: escreva CHECKLIST-AGENTS-SEM-BASH na resposta final.
 
 Limites: tarefa ${LIMITES.tarefa}, item ${LIMITES.item}, nota ${LIMITES.nota}, motivo ${LIMITES.motivo}, recado ${LIMITES.recado} caracteres.
 Saída: 0 ok · 1 erro inesperado · 2 uso inválido · 3 estado inválido · 4 trava ocupada.`;
@@ -112,7 +112,7 @@ export function lerArgs(argv) {
       } else if (BOOLEANOS.has(nome)) {
         valor = true;
       } else {
-        if (i + 1 >= argv.length) throw new ErroQuadro(`falta valor para --${nome}`, SAIDA.uso);
+        if (i + 1 >= argv.length) throw new ErroChecklist(`falta valor para --${nome}`, SAIDA.uso);
         valor = argv[++i];
       }
       if (REPETE.has(nome)) op[nome].push(valor);
@@ -123,11 +123,11 @@ export function lerArgs(argv) {
 }
 
 function resolverSessao(op, raiz, { paraCriar = false } = {}) {
-  const s = op.sessao || process.env.QUADRO_SESSAO || process.env.CLAUDE_CODE_SESSION_ID;
+  const s = op.sessao || process.env.CHECKLIST_AGENTS_SESSAO || process.env.CLAUDE_CODE_SESSION_ID;
   if (s) return validarSessao(s);
-  if (paraCriar) throw new ErroQuadro("sem sessão: passe --sessao ou rode dentro do Claude Code", SAIDA.uso);
+  if (paraCriar) throw new ErroChecklist("sem sessão: passe --sessao ou rode dentro do Claude Code", SAIDA.uso);
   const r = sessaoMaisRecente(raiz);
-  if (!r) throw new ErroQuadro("nenhum quadro neste projeto e nenhuma sessão informada", SAIDA.estado);
+  if (!r) throw new ErroChecklist("nenhum checklist neste projeto e nenhuma sessão informada", SAIDA.estado);
   return r;
 }
 
@@ -137,7 +137,7 @@ function quem(op) {
   if (op.eu) validarRotulo(op.eu);
   if (op.agente) validarRotulo(op.agente);
   if (op.eu && op.agente && op.eu !== op.agente) {
-    throw new ErroQuadro(`--eu ${op.eu} e --agente ${op.agente} não combinam`, SAIDA.uso);
+    throw new ErroChecklist(`--eu ${op.eu} e --agente ${op.agente} não combinam`, SAIDA.uso);
   }
   const alvo = op.eu || op.agente || null;
   const por = op.eu || (op.por ? textoCurto(op.por, "--por", 20) : "orq");
@@ -145,7 +145,7 @@ function quem(op) {
 }
 
 function exigirAlvo(alvo) {
-  if (!alvo) throw new ErroQuadro("falta o agente: use --eu A1 (subagente) ou --agente A1 (orquestrador)", SAIDA.uso);
+  if (!alvo) throw new ErroChecklist("falta o agente: use --eu A1 (subagente) ou --agente A1 (orquestrador)", SAIDA.uso);
   return alvo;
 }
 
@@ -154,24 +154,24 @@ function placar(a) {
   return `${feitos}/${total}`;
 }
 
-// Escrita do CLI: se só existe o rascunho dos hooks, o quadro do projeto nasce dele.
+// Escrita do CLI: se só existe o rascunho dos hooks, o checklist do projeto nasce dele.
 const ESCRITA = { materializar: true };
 
 function cmdCriar(ctx) {
   const ja = fs.existsSync(arquivoJson(ctx.raiz, ctx.sessao));
   transacao(ctx.raiz, ctx.sessao, () => ({ __gravar: !ja }), { criar: true });
-  return [`${ja ? "quadro já existe" : "quadro criado"} · ${pastaSessao(ctx.raiz, ctx.sessao)}`];
+  return [`${ja ? "checklist já existe" : "checklist criado"} · ${pastaSessao(ctx.raiz, ctx.sessao)}`];
 }
 
 function cmdAgente(ctx) {
   const { pos, op } = ctx;
   const { alvo, por, souAgente } = quem(op);
   const pedido = pos[0] ? validarRotulo(pos[0]) : null;
-  if (pedido && alvo && pedido !== alvo) throw new ErroQuadro(`rótulo ${pedido} não combina com ${alvo}`, SAIDA.uso);
+  if (pedido && alvo && pedido !== alvo) throw new ErroChecklist(`rótulo ${pedido} não combina com ${alvo}`, SAIDA.uso);
   const tarefa = op.tarefa !== undefined ? textoCurto(op.tarefa, "tarefa", LIMITES.tarefa) : null;
   const itens = op.item.map((t, i) => textoCurto(t, `item ${i + 1}`, LIMITES.item));
   if (itens.length > LIMITES.itensPorAgente) {
-    throw new ErroQuadro(`${itens.length} itens; o limite é ${LIMITES.itensPorAgente}`, SAIDA.uso);
+    throw new ErroChecklist(`${itens.length} itens; o limite é ${LIMITES.itensPorAgente}`, SAIDA.uso);
   }
   return transacao(
     ctx.raiz,
@@ -180,11 +180,11 @@ function cmdAgente(ctx) {
       const rot = pedido || alvo || proximoRotulo(q);
       let a = q.agentes[rot];
       if (a && a.itens.some((i) => i.status !== "removido")) {
-        throw new ErroQuadro(`${rot} já tem itens. Use "ver --agente ${rot}" e "item add/rm".`, SAIDA.estado);
+        throw new ErroChecklist(`${rot} já tem itens. Use "ver --agente ${rot}" e "item add/rm".`, SAIDA.estado);
       }
-      if (a && FINAIS.has(a.status)) throw new ErroQuadro(`${rot} já encerrou`, SAIDA.estado);
+      if (a && FINAIS.has(a.status)) throw new ErroChecklist(`${rot} já encerrou`, SAIDA.estado);
       if (!a) {
-        if (!tarefa) throw new ErroQuadro("falta --tarefa", SAIDA.uso);
+        if (!tarefa) throw new ErroChecklist("falta --tarefa", SAIDA.uso);
         a = novoAgente(rot, tarefa, por);
         q.agentes[rot] = a;
         const n = Number(rot.slice(1));
@@ -208,13 +208,13 @@ function cmdItem(ctx) {
   exigirAlvo(alvo);
   const acao = pos[0];
   const ACOES = ["add", "rm", "inicio", "feito", "bloqueado", "aberto"];
-  if (!ACOES.includes(acao)) throw new ErroQuadro(`ação de item inválida: "${acao ?? ""}" (use ${ACOES.join(", ")})`, SAIDA.uso);
+  if (!ACOES.includes(acao)) throw new ErroChecklist(`ação de item inválida: "${acao ?? ""}" (use ${ACOES.join(", ")})`, SAIDA.uso);
   // Valida os textos antes de travar.
   let texto = null;
   let nota = null;
   let motivo = null;
   if ((acao === "add" || acao === "rm") && souAgente && op.motivo === undefined) {
-    throw new ErroQuadro("falta --motivo: diga em poucas palavras por que a lista muda", SAIDA.uso);
+    throw new ErroChecklist("falta --motivo: diga em poucas palavras por que a lista muda", SAIDA.uso);
   }
   if (acao === "add") {
     texto = textoCurto(pos[1], "texto do item", LIMITES.item);
@@ -222,11 +222,11 @@ function cmdItem(ctx) {
   }
   if (acao === "rm" && (souAgente || op.motivo !== undefined)) motivo = textoCurto(op.motivo, "--motivo", LIMITES.motivo);
   if (acao === "feito" || acao === "bloqueado") nota = textoCurto(op.nota, "--nota", LIMITES.nota);
-  if (acao !== "add" && pos[1] === undefined) throw new ErroQuadro("falta o número do item", SAIDA.uso);
+  if (acao !== "add" && pos[1] === undefined) throw new ErroChecklist("falta o número do item", SAIDA.uso);
 
   return transacao(ctx.raiz, ctx.sessao, (q, ev) => {
     const a = pegarAgente(q, alvo);
-    if (FINAIS.has(a.status)) throw new ErroQuadro(`${alvo} já encerrou (${a.status})`, SAIDA.estado);
+    if (FINAIS.has(a.status)) throw new ErroChecklist(`${alvo} já encerrou (${a.status})`, SAIDA.estado);
     let msg;
     if (acao === "add") {
       const it = novoItem(a, texto, por, motivo);
@@ -264,7 +264,7 @@ function cmdFase(ctx) {
   const nota = textoCurto(pos[0] ?? op.nota, "nota da fase", LIMITES.nota);
   return transacao(ctx.raiz, ctx.sessao, (q, ev) => {
     const a = pegarAgente(q, alvo);
-    if (FINAIS.has(a.status)) throw new ErroQuadro(`${alvo} já encerrou`, SAIDA.estado);
+    if (FINAIS.has(a.status)) throw new ErroChecklist(`${alvo} já encerrou`, SAIDA.estado);
     a.fase = { nota, em: Date.now(), por };
     if (souAgente) tocar(a);
     ev({ por, acao: "fase", agente: alvo, nota });
@@ -280,7 +280,7 @@ function cmdFim(ctx) {
   exigirAlvo(alvo);
   const status = pos[0];
   if (!["concluido", "falhou", "parcial"].includes(status)) {
-    throw new ErroQuadro(`status de fim inválido: "${status ?? ""}" (use concluido, parcial ou falhou)`, SAIDA.uso);
+    throw new ErroChecklist(`status de fim inválido: "${status ?? ""}" (use concluido, parcial ou falhou)`, SAIDA.uso);
   }
   const nota = textoCurto(op.nota ?? pos[1], "--nota", LIMITES.nota);
   return transacao(ctx.raiz, ctx.sessao, (q, ev) => {
@@ -300,17 +300,17 @@ function cmdFim(ctx) {
 function cmdRecado(ctx) {
   const { pos, op } = ctx;
   const destino = pos[0];
-  if (!destino) throw new ErroQuadro("falta o destino do recado (A1 ou todos)", SAIDA.uso);
+  if (!destino) throw new ErroChecklist("falta o destino do recado (A1 ou todos)", SAIDA.uso);
   if (destino !== "todos") validarRotulo(destino);
   const texto = textoCurto(pos[1] ?? op.texto, "recado", LIMITES.recado);
   const de = op.eu || (op.por ? textoCurto(op.por, "--por", 20) : "orq");
   return transacao(ctx.raiz, ctx.sessao, (q, ev) => {
     const alvos = destino === "todos" ? agentesOrdenados(q).filter((a) => !FINAIS.has(a.status)) : [pegarAgente(q, destino)];
-    if (!alvos.length) throw new ErroQuadro("nenhum agente ativo para receber o recado", SAIDA.estado);
+    if (!alvos.length) throw new ErroChecklist("nenhum agente ativo para receber o recado", SAIDA.estado);
     const linhas = [];
     for (const a of alvos) {
       if (recadosPendentes(a).length >= LIMITES.recadosPendentes) {
-        throw new ErroQuadro(`${a.rotulo} já tem ${LIMITES.recadosPendentes} recados não lidos`, SAIDA.estado);
+        throw new ErroChecklist(`${a.rotulo} já tem ${LIMITES.recadosPendentes} recados não lidos`, SAIDA.estado);
       }
       a.seq_recado = (a.seq_recado || 0) + 1;
       a.recados.push({ id: a.seq_recado, de, texto, em: Date.now(), lido_em: null });
@@ -325,8 +325,8 @@ function cmdRecado(ctx) {
 function cmdVer(ctx) {
   const { op } = ctx;
   const { alvo, souAgente } = quem(op);
-  const q = lerQuadro(ctx.raiz, ctx.sessao);
-  if (!q) throw new ErroQuadro(`sessão sem quadro: ${ctx.sessao}`, SAIDA.estado);
+  const q = lerChecklist(ctx.raiz, ctx.sessao);
+  if (!q) throw new ErroChecklist(`sessão sem checklist: ${ctx.sessao}`, SAIDA.estado);
   if (op.json) return [JSON.stringify(q, null, 1)];
   let linhas;
   if (alvo) linhas = detalheAgente(pegarAgente(q, alvo)).split("\n");
@@ -344,30 +344,30 @@ function cmdVer(ctx) {
 
 function cmdLimpar(ctx) {
   const dias = ctx.op.dias === undefined ? 14 : Number(ctx.op.dias);
-  if (!Number.isFinite(dias) || dias < 0) throw new ErroQuadro("--dias precisa de um número ≥ 0", SAIDA.uso);
+  if (!Number.isFinite(dias) || dias < 0) throw new ErroChecklist("--dias precisa de um número ≥ 0", SAIDA.uso);
   const linhas = podar({ raiz: ctx.raiz, dias, dryRun: Boolean(ctx.op["dry-run"]) });
-  if (!linhas.length) return [`nada a apagar (quadros com mais de ${dias} dias, sem agente ativo)`];
+  if (!linhas.length) return [`nada a apagar (checklists com mais de ${dias} dias, sem agente ativo)`];
   if (ctx.op["dry-run"]) linhas.push("--dry-run: nada foi apagado");
   return linhas;
 }
 
 function cmdSessoes(ctx) {
-  const base = path.join(ctx.raiz, ".claude", "quadro");
+  const base = path.join(ctx.raiz, ".claude", "checklist-agents");
   let nomes = [];
   try {
     nomes = fs.readdirSync(base, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
   } catch {
-    /* sem quadros */
+    /* sem checklists */
   }
   const linhas = [];
   for (const n of nomes) {
-    const q = lerQuadro(ctx.raiz, n);
+    const q = lerChecklist(ctx.raiz, n);
     if (!q) continue;
     const ags = Object.values(q.agentes);
     const ativos = ags.filter((a) => !FINAIS.has(a.status)).length;
     linhas.push(`${n} · ${ags.length} agentes · ${ativos} ativos · ${ha(q.atualizado_em)}`);
   }
-  return linhas.length ? linhas : ["nenhum quadro neste projeto"];
+  return linhas.length ? linhas : ["nenhum checklist neste projeto"];
 }
 
 // Entrega recados quando o comando do subagente falhou. Nunca lança erro.
@@ -375,7 +375,7 @@ function recadosAposErro(ctx) {
   try {
     const { op } = ctx;
     if (!op?.eu || !ctx.sessao) return [];
-    const q = lerQuadro(ctx.raiz, ctx.sessao);
+    const q = lerChecklist(ctx.raiz, ctx.sessao);
     const a = q?.agentes?.[op.eu];
     if (!a || !recadosPendentes(a).length) return [];
     return transacao(ctx.raiz, ctx.sessao, (q2, ev) => {
@@ -415,11 +415,11 @@ export function rodar(argv, { escrever = (t) => process.stdout.write(t), erro = 
       return cmd || op.ajuda || op.help ? SAIDA.ok : SAIDA.uso;
     }
     const fn = COMANDOS[cmd];
-    if (!fn) throw new ErroQuadro(`comando desconhecido: "${cmd}" (veja "ajuda")`, SAIDA.uso);
+    if (!fn) throw new ErroChecklist(`comando desconhecido: "${cmd}" (veja "ajuda")`, SAIDA.uso);
     Object.assign(ctx, { pos, op });
     // Raiz: --raiz → raiz da sessão no índice global → raiz git da pasta atual.
-    // Assim, o atalho "quadro" acha o quadro certo de qualquer pasta.
-    const sessaoEnv = op.sessao || process.env.QUADRO_SESSAO || process.env.CLAUDE_CODE_SESSION_ID;
+    // Assim, o atalho "checklist-agents" acha o checklist certo de qualquer pasta.
+    const sessaoEnv = op.sessao || process.env.CHECKLIST_AGENTS_SESSAO || process.env.CLAUDE_CODE_SESSION_ID;
     let raizIndice = null;
     if (!op.raiz && sessaoEnv && SEM_SESSAO.has(cmd) === false) {
       try {
@@ -434,7 +434,7 @@ export function rodar(argv, { escrever = (t) => process.stdout.write(t), erro = 
     escrever(linhas.join("\n") + "\n");
     return SAIDA.ok;
   } catch (e) {
-    if (e instanceof ErroQuadro) {
+    if (e instanceof ErroChecklist) {
       erro(`erro: ${e.message}\n`);
       const r = recadosAposErro(ctx);
       if (r.length) escrever(r.join("\n") + "\n");

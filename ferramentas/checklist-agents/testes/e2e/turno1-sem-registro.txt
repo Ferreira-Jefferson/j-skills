@@ -1,5 +1,5 @@
-Teste do quadro. Não registre nada antes. Dispare DOIS subagentes general-purpose em paralelo (duas chamadas da ferramenta Agent na MESMA mensagem):
+Teste do checklist. Não registre nada antes. Dispare DOIS subagentes general-purpose em paralelo (duas chamadas da ferramenta Agent na MESMA mensagem):
 - Subagente 1, descrição "Listar arquivos", prompt: "Liste os arquivos desta pasta com o comando Bash `ls` em um passo e conte quantos são em outro passo. Responda só o número."
 - Subagente 2, descrição "Data de hoje", prompt: "Rode o comando Bash `date +%F` e responda só a data. Não rode nenhum outro comando."
-Quando os dois terminarem, rode: node "C:/Users/Lenovo/Documents/Personal/study/JSkills/quadro/quadro.mjs" ver
+Quando os dois terminarem, rode: node "C:/Users/Lenovo/Documents/Personal/j-skills/ferramentas/checklist-agents/checklist-agents.mjs" ver
 Responda com a saída exata desse comando e as respostas dos dois subagentes.

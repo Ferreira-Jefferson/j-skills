@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Hook único do quadro. O Claude Code passa o evento no stdin (JSON).
-// Eventos tratados: PreToolUse (ferramenta Agent; Bash/PowerShell com o CLI do quadro dentro
+// Hook único do checklist. O Claude Code passa o evento no stdin (JSON).
+// Eventos tratados: PreToolUse (ferramenta Agent; Bash/PowerShell com o CLI do checklist dentro
 // do subagente), SubagentStart, SubagentStop, UserPromptSubmit e SessionStart.
 // Regras: o hook nunca quebra a sessão (sai com 0 em qualquer erro e grava o erro em log),
 // é rápido e não escreve nada quando não tem nada a dizer.
@@ -17,14 +17,14 @@ import {
   TOKEN_SEM_BASH,
   acharRaiz,
   arquivoJson,
-  existeQuadro,
+  existeChecklist,
   raizDaSessao,
   registrarRaiz,
   podar,
   pastaIndice,
   pastaSessao,
   escreverAtomico,
-  lerQuadro,
+  lerChecklist,
   transacao,
   proximoRotulo,
   novoAgente,
@@ -43,19 +43,19 @@ const TIPOS_IGNORADOS_PADRAO = "web-fetch,claude-code-guide,statusline-setup";
 const FERRAMENTAS_SUBAGENTE = new Set(["Agent", "Task"]);
 const FERRAMENTAS_SHELL = new Set(["Bash", "PowerShell"]);
 const FERRAMENTA_ENTREGA = "SubagentHandback";
-// Marca que o orquestrador põe no começo do prompt: "[quadro A1] ...".
-const RE_MARCA = /\[quadro (A\d{1,4})\]/;
-// Chamada do CLI do quadro com "--eu": o atalho "quadro" ou "node .../quadro.mjs" no COMEÇO de um
+// Marca que o orquestrador põe no começo do prompt: "[checklist-agents A1] ...".
+const RE_MARCA = /\[checklist-agents (A\d{1,4})\]/;
+// Chamada do CLI do checklist com "--eu": o atalho "checklist-agents" ou "node .../checklist-agents.mjs" no COMEÇO de um
 // comando (início, ou depois de ; & | { ( ou quebra de linha). Texto que só cita o comando
 // (heredoc, echo, string de teste) não conta. Grupo 1 = rótulo de --eu.
-const RE_CHAMADA = /(?:^|[;&|{(\n])\s*(?:quadro(?:\.cmd)?|node\s+"?[^"\s;&|]*quadro\.mjs"?)(?=\s)[^\n;&|]*?\s--eu[\s=]+["']?(A\d{1,4})\b/;
+const RE_CHAMADA = /(?:^|[;&|{(\n])\s*(?:checklist-agents(?:.cmd)?|node\s+"?[^"\s;&|]*checklist-agents.mjs"?)(?=\s)[^\n;&|]*?\s--eu[\s=]+["']?(A\d{1,4})\b/;
 const RE_SESSAO = /--sessao[\s=]+["']?([A-Za-z0-9._-]{1,80})/;
 // O hook espera a trava por pouco tempo. Se não conseguir, desiste em silêncio.
 const OPC_TRAVA = { esperaMs: 2000 };
 
 function tiposIgnorados() {
   return new Set(
-    (process.env.QUADRO_IGNORAR_TIPOS ?? TIPOS_IGNORADOS_PADRAO)
+    (process.env.CHECKLIST_AGENTS_IGNORAR_TIPOS ?? TIPOS_IGNORADOS_PADRAO)
       .split(",")
       .map((s) => s.trim())
       .filter(Boolean),
@@ -148,7 +148,7 @@ export function promptDoTranscript(entrada) {
 // Prova do rótulo deste subagente, sem adivinhar. Devolve { rotulo, via } ou null.
 // 1. meta.json (toolUseId = tool_use_id guardado no PreToolUse). Prova exata, quando o arquivo existe.
 // 2. prompt do transcript (hash igual ao guardado no PreToolUse). Prova exata.
-// 3. marca "[quadro A1]" no começo do prompt (o orquestrador escolheu o rótulo).
+// 3. marca "[checklist-agents A1]" no começo do prompt (o orquestrador escolheu o rótulo).
 export function provaDoRotulo(q, entrada) {
   const ags = Object.values(q.agentes);
   const id = entrada.agent_id;
@@ -220,7 +220,7 @@ function pedidoDeFim(sessao, raiz, rot, a, ultimoPasso) {
   const cmd = comandoAgente(sessao, raiz, rot);
   const pend = a.itens.filter((i) => !["feito", "removido"].includes(i.status)).map((i) => i.id);
   return [
-    `Quadro: você é ${rot} e ainda não fechou seu registro no quadro.`,
+    `Checklist: você é ${rot} e ainda não fechou seu registro no checklist.`,
     pend.length
       ? `1. Para cada item concluído (abertos: ${pend.join(", ")}), rode: ${cmd} item feito N --nota "<o que fez>"`
       : `1. Confira seus itens: ${cmd} ver --agente ${rot}`,
@@ -243,7 +243,7 @@ function passoInicial(sessao, raiz, rot, a) {
 function preToolUseAgent(entrada, raiz) {
   const ti = entrada.tool_input || {};
   const prompt = typeof ti.prompt === "string" ? ti.prompt : "";
-  if (prompt.includes("[sem-quadro]") || prompt.includes(MARCA_PROTOCOLO)) return null;
+  if (prompt.includes("[sem-checklist]") || prompt.includes(MARCA_PROTOCOLO)) return null;
   const tipo = ti.subagent_type || "general-purpose";
   if (tiposIgnorados().has(tipo)) return null;
 
@@ -274,31 +274,31 @@ function preToolUseAgent(entrada, raiz) {
       ev({ por: "hook", acao: "reservar", agente: a.rotulo, tipo, tool_use_id: a.tool_use_id });
       return { rotulo: a.rotulo };
     },
-    // Sem quadro no projeto, a reserva fica no rascunho do índice global (fora do projeto).
+    // Sem checklist no projeto, a reserva fica no rascunho do índice global (fora do projeto).
     { rascunho: true, ...OPC_TRAVA },
   );
   const aviso = pedido && pedido !== res.rotulo ? ` (${pedido} já estava em uso)` : "";
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      additionalContext: `Quadro: este subagente é ${res.rotulo}${aviso}. O hook entrega o protocolo a ele no início. Estado de todos: node "${caminhoCli()}" ver`,
+      additionalContext: `Checklist: este subagente é ${res.rotulo}${aviso}. O hook entrega o protocolo a ele no início. Estado de todos: node "${caminhoCli()}" ver`,
     },
   };
 }
 
-// Comando do CLI do quadro dentro do subagente (Bash ou PowerShell, com agent_id).
+// Comando do CLI do checklist dentro do subagente (Bash ou PowerShell, com agent_id).
 // Confere o rótulo de "--eu" contra a prova (meta.json ou prompt do transcript).
 // Rótulo errado: recusa a chamada (deny) e diz o rótulo certo. O input não muda.
 // Rótulo certo: liga agent_id → rótulo, marca "verificado" e deixa passar.
 function preToolUseShell(entrada, raiz) {
   if (!entrada.agent_id) return null;
   const cmd = String(entrada.tool_input?.command || "");
-  if (!cmd.includes("quadro")) return null;
+  if (!cmd.includes("checklist-agents")) return null;
   const usado = RE_CHAMADA.exec(cmd)?.[1];
   if (!usado) return null;
   const sessao = RE_SESSAO.exec(cmd)?.[1] || entrada.session_id;
-  if (!existeQuadro(raiz, sessao)) return null;
-  const q0 = lerQuadro(raiz, sessao);
+  if (!existeChecklist(raiz, sessao)) return null;
+  const q0 = lerChecklist(raiz, sessao);
   if (!q0) return null;
   // Caminho rápido: este agent_id já foi conferido com este rótulo.
   const ja = Object.values(q0.agentes).find((a) => a.agent_id === entrada.agent_id);
@@ -327,7 +327,7 @@ function preToolUseShell(entrada, raiz) {
       hookEventName: "PreToolUse",
       permissionDecision: "deny",
       permissionDecisionReason: [
-        `Quadro: você é ${rot}, não ${usado}. Ignore o rótulo ${usado} do protocolo e use --eu ${rot} em todos os comandos do quadro.`,
+        `Checklist: você é ${rot}, não ${usado}. Ignore o rótulo ${usado} do protocolo e use --eu ${rot} em todos os comandos do checklist.`,
         `${certo.passo}.`,
         "Depois siga o protocolo com o rótulo certo.",
       ].join("\n"),
@@ -341,7 +341,7 @@ function preToolUseShell(entrada, raiz) {
 // Na segunda tentativa, deixa passar; o SubagentStop marca "encerrou sem atualizar".
 function preToolUseEntrega(entrada, raiz) {
   if (!entrada.agent_id) return null;
-  if (!existeQuadro(raiz, entrada.session_id)) return null;
+  if (!existeChecklist(raiz, entrada.session_id)) return null;
   const motivo = transacao(
     raiz,
     entrada.session_id,
@@ -371,7 +371,7 @@ function preToolUse(entrada, raiz) {
 
 // Início do subagente: liga agent_id → rótulo e entrega o protocolo (com recados) como contexto.
 function subagentStart(entrada, raiz) {
-  if (!existeQuadro(raiz, entrada.session_id)) return null;
+  if (!existeChecklist(raiz, entrada.session_id)) return null;
   const res = transacao(
     raiz,
     entrada.session_id,
@@ -397,14 +397,14 @@ function subagentStart(entrada, raiz) {
   );
   if (!res) return null;
   let texto = textoProtocolo({ sessao: entrada.session_id, raiz, rotulo: res.rotulo, temItens: res.temItens }).trim();
-  if (res.provisorio) texto += "\nRótulo provisório: o quadro confere no seu 1º comando. Se ele recusar e indicar outro rótulo, use o indicado.";
-  if (res.recados.length) texto += `\n\nQuadro: recados do orquestrador.\n${res.recados.join("\n")}`;
+  if (res.provisorio) texto += "\nRótulo provisório: o checklist confere no seu 1º comando. Se ele recusar e indicar outro rótulo, use o indicado.";
+  if (res.recados.length) texto += `\n\nChecklist: recados do orquestrador.\n${res.recados.join("\n")}`;
   return { hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext: texto } };
 }
 
 function subagentStop(entrada, raiz) {
-  if (!existeQuadro(raiz, entrada.session_id)) return null;
-  const q0 = lerQuadro(raiz, entrada.session_id);
+  if (!existeChecklist(raiz, entrada.session_id)) return null;
+  const q0 = lerChecklist(raiz, entrada.session_id);
   if (!q0) return null;
   return transacao(
     raiz,
@@ -420,14 +420,14 @@ function subagentStop(entrada, raiz) {
       const ultima = String(entrada.last_assistant_message || "");
       if (ultima.includes(TOKEN_SEM_BASH)) {
         a.status = "sem-bash";
-        a.nota_fim = "sem a ferramenta Bash; não atualizou o quadro";
+        a.nota_fim = "sem a ferramenta Bash; não atualizou o checklist";
         a.fim_em = Date.now();
         ev({ por: "hook", acao: "fim-sem-bash", agente: rot });
         return null;
       }
       if (entrada.stop_hook_active || a.bloqueio_stop) {
         a.status = "sem-atualizar";
-        a.nota_fim = "encerrou sem atualizar o quadro";
+        a.nota_fim = "encerrou sem atualizar o checklist";
         a.fim_em = Date.now();
         ev({ por: "hook", acao: "fim-sem-atualizar", agente: rot });
         return null;
@@ -443,19 +443,19 @@ function subagentStop(entrada, raiz) {
   );
 }
 
-// Assinatura do estado do quadro, sem os tempos relativos ("há 4 min").
+// Assinatura do estado do checklist, sem os tempos relativos ("há 4 min").
 function assinatura(q) {
   return JSON.stringify(Object.values(q.agentes).map((a) => [a.rotulo, a.status, a.atualizado_em, recadosPendentes(a).length]));
 }
 
-// O UserPromptSubmit só repete o resumo quando o quadro mudou desde a última injeção,
+// O UserPromptSubmit só repete o resumo quando o checklist mudou desde a última injeção,
 // ou quando a última injeção tem mais de REPETIR_MS. Assim, turnos seguidos não gastam
 // tokens com o mesmo texto. O SessionStart (resume/compact) sempre injeta.
 const REPETIR_MS = 15 * 60 * 1000;
 
 function contextoDeSessao(entrada, raiz, evento) {
   if (!fs.existsSync(arquivoJson(raiz, entrada.session_id))) return null;
-  const q = lerQuadro(raiz, entrada.session_id);
+  const q = lerChecklist(raiz, entrada.session_id);
   if (!q) return null;
   const ativos = Object.values(q.agentes).filter((a) => ATIVOS.has(a.status));
   if (!ativos.length) return null;
@@ -474,7 +474,7 @@ function contextoDeSessao(entrada, raiz, evento) {
   } catch {
     /* sem registro, o próximo turno injeta de novo: aceitável */
   }
-  const texto = `Quadro de subagentes desta sessão (para atualizar: node "${caminhoCli()}" ver):\n${resumo(q, { soAtivos: true })}`;
+  const texto = `Checklist de subagentes desta sessão (para atualizar: node "${caminhoCli()}" ver):\n${resumo(q, { soAtivos: true })}`;
   return { hookSpecificOutput: { hookEventName: evento, additionalContext: texto } };
 }
 
@@ -502,7 +502,7 @@ function podaAutomatica(raiz) {
 // ---------------------------------------------------------------- principal
 
 export function tratar(entrada) {
-  if (process.env.QUADRO_DESLIGADO === "1") return null;
+  if (process.env.CHECKLIST_AGENTS_DESLIGADO === "1") return null;
   const evento = entrada?.hook_event_name;
   if (!evento || !entrada.session_id) return null;
   if (!/^[A-Za-z0-9._-]{1,80}$/.test(entrada.session_id)) return null;
@@ -511,7 +511,7 @@ export function tratar(entrada) {
   const raiz = raizIndice || acharRaiz(entrada.cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd());
   try {
     // Sessão sem raiz no índice (ex.: começou antes da instalação): registra no 1º evento do
-    // orquestrador. Assim, o atalho "quadro" do subagente acha o projeto de qualquer pasta.
+    // orquestrador. Assim, o atalho "checklist-agents" do subagente acha o projeto de qualquer pasta.
     const doOrquestrador = !entrada.agent_id && (evento === "UserPromptSubmit" || FERRAMENTAS_SUBAGENTE.has(entrada.tool_name));
     if (!raizIndice && (doOrquestrador || evento === "SubagentStart")) registrarRaiz(entrada.session_id, raiz, OPC_TRAVA);
     switch (evento) {
@@ -566,7 +566,7 @@ async function principal() {
   }
 }
 
-const ehPrincipal = process.argv[1] && path.basename(process.argv[1]) === "quadro-hook.mjs";
+const ehPrincipal = process.argv[1] && path.basename(process.argv[1]) === "checklist-agents-hook.mjs";
 if (ehPrincipal) {
   principal().finally(() => process.exit(0));
 }

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Instalador do quadro: junta (merge) os hooks do quadro no settings.json do usuário
-// e cria o atalho "quadro" no PATH (~/.local/bin/quadro e quadro.cmd).
+// Instalador do checklist: junta (merge) os hooks do checklist no settings.json do usuário
+// e cria o atalho "checklist-agents" no PATH (~/.local/bin/checklist-agents e checklist-agents.cmd).
 // Não apaga nada que já existe. É idempotente: rodar de novo não muda nada.
 //
 // Uso:
 //   node instalar.mjs --dry-run            mostra o diff e não grava
 //   node instalar.mjs                      grava (com backup antes)
-//   node instalar.mjs --remover [--dry-run]  tira só os hooks e o atalho do quadro
+//   node instalar.mjs --remover [--dry-run]  tira só os hooks e o atalho do checklist
 //   --settings <arquivo>                   outro settings.json (padrão: ~/.claude/settings.json)
 //   --bin <pasta>                          pasta do atalho (padrão: ~/.local/bin, que está no PATH)
 
@@ -16,21 +16,25 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const HOOK = path.join(AQUI, "hooks", "quadro-hook.mjs").replace(/\\/g, "/");
-const ASSINATURA = "quadro-hook.mjs";
+const HOOK = path.join(AQUI, "hooks", "checklist-agents-hook.mjs").replace(/\\/g, "/");
+const ASSINATURA = "checklist-agents-hook.mjs";
+// Legado: a ferramenta se chamava "quadro". O instalador troca os hooks e os atalhos antigos pelos novos.
+const ASSINATURAS = [ASSINATURA, "quadro-hook.mjs"];
+const MARCA_ATALHO_LEGADO = "Atalho do quadro (gerado por instalar.mjs)";
+const ATALHOS_LEGADO = ["quadro", "quadro.cmd"];
 const COMANDO = `node "${HOOK}"`;
-const CLI = path.join(AQUI, "quadro.mjs").replace(/\\/g, "/");
-const MARCA_ATALHO = "Atalho do quadro (gerado por instalar.mjs)";
+const CLI = path.join(AQUI, "checklist-agents.mjs").replace(/\\/g, "/");
+const MARCA_ATALHO = "Atalho do checklist (gerado por instalar.mjs)";
 
-// Grupos de hooks do quadro: evento, matcher (null = sem matcher) e filtro "if" (null = sem filtro).
+// Grupos de hooks do checklist: evento, matcher (null = sem matcher) e filtro "if" (null = sem filtro).
 // O "if" usa a sintaxe das regras de permissão. Com ele, o Claude Code nem abre o processo do
-// hook nos comandos Bash/PowerShell que não chamam o CLI do quadro (campo visto no 2.1.332).
-// "*quadro*" pega o atalho ("quadro --eu A1 ...") e o caminho completo ("node .../quadro.mjs ...").
+// hook nos comandos Bash/PowerShell que não chamam o CLI do checklist (campo visto no 2.1.332).
+// "*checklist-agents*" pega o atalho ("checklist-agents --eu A1 ...") e o caminho completo ("node .../checklist-agents.mjs ...").
 // SessionStart: "startup" faz a poda automática; "resume" e "compact" injetam o resumo.
 const GRUPOS = [
   ["PreToolUse", "Agent|Task", null],
-  ["PreToolUse", "Bash", "Bash(*quadro*)"],
-  ["PreToolUse", "PowerShell", "PowerShell(*quadro*)"],
+  ["PreToolUse", "Bash", "Bash(*checklist-agents*)"],
+  ["PreToolUse", "PowerShell", "PowerShell(*checklist-agents*)"],
   ["PreToolUse", "SubagentHandback", null],
   ["SubagentStart", null, null],
   ["SubagentStop", null, null],
@@ -38,21 +42,21 @@ const GRUPOS = [
   ["SessionStart", "startup|resume|compact", null],
 ];
 
-// Atalhos: "quadro" para o Git Bash (shebang) e "quadro.cmd" para o PowerShell e o cmd.
+// Atalhos: "checklist-agents" para o Git Bash (shebang) e "checklist-agents.cmd" para o PowerShell e o cmd.
 export function atalhos(pasta) {
   return [
     {
-      arquivo: path.join(pasta, "quadro"),
+      arquivo: path.join(pasta, "checklist-agents"),
       conteudo: `#!/usr/bin/env bash\n# ${MARCA_ATALHO}. Não edite: rode o instalador de novo.\nexec node "${CLI}" "$@"\n`,
     },
     {
-      arquivo: path.join(pasta, "quadro.cmd"),
+      arquivo: path.join(pasta, "checklist-agents.cmd"),
       conteudo: `@echo off\r\nrem ${MARCA_ATALHO}. Nao edite: rode o instalador de novo.\r\nnode "${CLI.replace(/\//g, "\\")}" %*\r\n`,
     },
   ];
 }
 
-// Mudanças nos atalhos. Nunca mexe num arquivo "quadro" que não foi o instalador que criou.
+// Mudanças nos atalhos. Nunca mexe num arquivo "checklist-agents" que não foi o instalador que criou.
 export function planoAtalhos(pasta, { remover = false } = {}) {
   const plano = [];
   for (const { arquivo, conteudo } of atalhos(pasta)) {
@@ -68,6 +72,15 @@ export function planoAtalhos(pasta, { remover = false } = {}) {
     } else if (atual === null) plano.push({ acao: "criar", arquivo, conteudo });
     else if (!nosso) plano.push({ acao: "conflito", arquivo });
     else if (atual !== conteudo) plano.push({ acao: "atualizar", arquivo, conteudo });
+  }
+  // Atalhos do nome antigo: apaga só os que o instalador criou.
+  for (const nome of ATALHOS_LEGADO) {
+    const arquivo = path.join(pasta, nome);
+    try {
+      if (fs.readFileSync(arquivo, "utf8").includes(MARCA_ATALHO_LEGADO)) plano.push({ acao: "apagar", arquivo });
+    } catch {
+      /* não existe */
+    }
   }
   return plano;
 }
@@ -97,11 +110,11 @@ function lerArgs(argv) {
 }
 
 function ehNosso(h) {
-  return typeof h?.command === "string" && h.command.includes(ASSINATURA);
+  return typeof h?.command === "string" && ASSINATURAS.some((a) => h.command.includes(a));
 }
 
-// Tira os hooks do quadro de um evento. Grupos que ficam vazios saem.
-function semQuadro(grupos) {
+// Tira os hooks do checklist de um evento. Grupos que ficam vazios saem.
+function semChecklist(grupos) {
   const out = [];
   for (const g of grupos || []) {
     const hooks = (g.hooks || []).filter((h) => !ehNosso(h));
@@ -116,7 +129,7 @@ export function aplicar(settings, { remover = false } = {}) {
   s.hooks = s.hooks || {};
   const eventos = [...new Set(GRUPOS.map(([e]) => e))];
   for (const evento of eventos) {
-    const grupos = semQuadro(s.hooks[evento]);
+    const grupos = semChecklist(s.hooks[evento]);
     if (!remover) {
       for (const [e, matcher, filtro] of GRUPOS) {
         if (e !== evento) continue;
@@ -177,11 +190,11 @@ function main() {
   }
   const codigo = instalarSettings(op);
   if (codigo !== 0) return codigo;
-  // Atalho "quadro" no PATH.
+  // Atalho "checklist-agents" no PATH.
   const plano = planoAtalhos(op.bin, { remover: op.remover });
   if (!plano.length) console.log(`atalho · ${op.bin}: nada a mudar`);
   for (const p of plano) {
-    if (p.acao === "conflito") console.log(`atalho · ${p.arquivo}: já existe e não é do quadro; não mexi`);
+    if (p.acao === "conflito") console.log(`atalho · ${p.arquivo}: já existe e não é do checklist; não mexi`);
     else console.log(`atalho · ${p.acao} ${p.arquivo}`);
   }
   if (op.dryRun) {
@@ -217,11 +230,11 @@ function instalarSettings(op) {
     return 0;
   }
   if (fs.existsSync(op.settings)) {
-    const bak = `${op.settings}.bak-quadro-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    const bak = `${op.settings}.bak-checklist-agents-${new Date().toISOString().replace(/[:.]/g, "-")}`;
     fs.copyFileSync(op.settings, bak);
     console.log(`backup: ${bak}`);
   } else fs.mkdirSync(path.dirname(op.settings), { recursive: true });
-  const tmp = `${op.settings}.tmp-quadro-${process.pid}`;
+  const tmp = `${op.settings}.tmp-checklist-agents-${process.pid}`;
   fs.writeFileSync(tmp, textoDepois);
   fs.renameSync(tmp, op.settings);
   console.log("gravado");

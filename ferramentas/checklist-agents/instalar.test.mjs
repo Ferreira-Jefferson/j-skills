@@ -28,19 +28,19 @@ test("merge preserva os hooks existentes e é idempotente", () => {
   assert.deepEqual(d1.hooks.UserPromptSubmit[0], BASE.hooks.UserPromptSubmit[0]);
   assert.equal(d1.hooks.PreToolUse[0].matcher, "Agent|Task");
   assert.equal(d1.hooks.SessionStart[0].matcher, "startup|resume|compact");
-  assert.ok(d1.hooks.SubagentStop[0].hooks[0].command.includes("quadro-hook.mjs"));
+  assert.ok(d1.hooks.SubagentStop[0].hooks[0].command.includes("checklist-agents-hook.mjs"));
   assert.deepEqual(aplicar(d1), d1);
   assert.equal(d1.model, "opus");
 });
 
-test("remover tira só o que é do quadro", () => {
+test("remover tira só o que é do checklist", () => {
   const sem = aplicar(aplicar(BASE), { remover: true });
   assert.deepEqual(sem, BASE);
   assert.deepEqual(aplicar({}, { remover: true }), {});
 });
 
 test("CLI: dry-run não grava; instalar faz backup; remover volta ao original", () => {
-  const dir = pastaTemp("quadro-inst-");
+  const dir = pastaTemp("checklist-agents-inst-");
   try {
     const arq = path.join(dir, "settings.json");
     const original = JSON.stringify(BASE, null, 2) + "\n";
@@ -54,8 +54,8 @@ test("CLI: dry-run não grava; instalar faz backup; remover volta ao original", 
     assert.equal(fs.readFileSync(arq, "utf8"), original);
     const inst = run();
     assert.equal(inst.status, 0, inst.stderr);
-    assert.match(inst.stdout, /backup: .*settings\.json\.bak-quadro-/);
-    assert.equal(fs.readdirSync(dir).filter((f) => f.includes(".bak-quadro-")).length, 1);
+    assert.match(inst.stdout, /backup: .*settings\.json\.bak-checklist-agents-/);
+    assert.equal(fs.readdirSync(dir).filter((f) => f.includes(".bak-checklist-agents-")).length, 1);
     assert.match(run().stdout, /nada a mudar/);
     assert.equal(run("--remover").status, 0);
     assert.equal(fs.readFileSync(arq, "utf8"), original);
@@ -67,13 +67,13 @@ test("CLI: dry-run não grava; instalar faz backup; remover volta ao original", 
   }
 });
 
-test("PreToolUse: Agent e SubagentHandback sem filtro; Bash e PowerShell só com o CLI do quadro (campo if)", () => {
+test("PreToolUse: Agent e SubagentHandback sem filtro; Bash e PowerShell só com o CLI do checklist (campo if)", () => {
   const d = aplicar(BASE);
   const pre = d.hooks.PreToolUse.map((g) => [g.matcher, g.hooks[0].if ?? null]);
   assert.deepEqual(pre, [
     ["Agent|Task", null],
-    ["Bash", "Bash(*quadro*)"],
-    ["PowerShell", "PowerShell(*quadro*)"],
+    ["Bash", "Bash(*checklist-agents*)"],
+    ["PowerShell", "PowerShell(*checklist-agents*)"],
     ["SubagentHandback", null],
   ]);
   // Versão antiga instalada (só o grupo Agent): reinstalar troca pelo conjunto novo, sem duplicar.
@@ -82,32 +82,32 @@ test("PreToolUse: Agent e SubagentHandback sem filtro; Bash e PowerShell só com
   assert.deepEqual(aplicar(antigo), d);
 });
 
-test("atalho quadro: cria os dois arquivos, é idempotente, não pisa em arquivo alheio e sai no --remover", () => {
-  const dir = pastaTemp("quadro-atalho-");
+test("atalho checklist: cria os dois arquivos, é idempotente, não pisa em arquivo alheio e sai no --remover", () => {
+  const dir = pastaTemp("checklist-agents-atalho-");
   try {
     const arq = path.join(dir, "settings.json");
     const bin = path.join(dir, "bin");
     const run = (...a) => spawnSync(process.execPath, [INST, "--settings", arq, "--bin", bin, ...a], { encoding: "utf8" });
-    assert.match(run("--dry-run").stdout, /atalho · criar .*quadro\.cmd[\s\S]*--dry-run: atalho não foi gravado/);
-    assert.equal(fs.existsSync(path.join(bin, "quadro")), false);
+    assert.match(run("--dry-run").stdout, /atalho · criar .*checklist-agents.cmd[\s\S]*--dry-run: atalho não foi gravado/);
+    assert.equal(fs.existsSync(path.join(bin, "checklist-agents")), false);
     assert.equal(run().status, 0);
-    const sh = fs.readFileSync(path.join(bin, "quadro"), "utf8");
+    const sh = fs.readFileSync(path.join(bin, "checklist-agents"), "utf8");
     assert.ok(sh.startsWith("#!/usr/bin/env bash\n"));
-    assert.match(sh, /exec node ".*\/quadro\.mjs" "\$@"/);
-    assert.match(fs.readFileSync(path.join(bin, "quadro.cmd"), "utf8"), /node ".*[\\]quadro\.mjs" %\*/);
+    assert.match(sh, /exec node ".*\/checklist-agents.mjs" "\$@"/);
+    assert.match(fs.readFileSync(path.join(bin, "checklist-agents.cmd"), "utf8"), /node ".*[\\]checklist-agents.mjs" %\*/);
     // O atalho funciona: roda o CLI de verdade.
-    const aj = spawnSync("bash", [path.join(bin, "quadro"), "ajuda"], { encoding: "utf8" });
+    const aj = spawnSync("bash", [path.join(bin, "checklist-agents"), "ajuda"], { encoding: "utf8" });
     if (!aj.error) assert.match(aj.stdout, /Protocolo do subagente/);
     assert.equal(planoAtalhos(bin).length, 0, "idempotente");
     assert.match(run().stdout, /atalho · .*nada a mudar/);
     // Arquivo alheio com o mesmo nome: o instalador não mexe.
     const alheio = "@echo outro programa\r\n";
-    fs.writeFileSync(path.join(bin, "quadro.cmd"), alheio);
+    fs.writeFileSync(path.join(bin, "checklist-agents.cmd"), alheio);
     assert.deepEqual(planoAtalhos(bin).map((p) => p.acao), ["conflito"]);
     assert.deepEqual(planoAtalhos(bin, { remover: true }).map((p) => p.acao), ["apagar"]);
     assert.equal(run("--remover").status, 0);
-    assert.equal(fs.existsSync(path.join(bin, "quadro")), false);
-    assert.equal(fs.readFileSync(path.join(bin, "quadro.cmd"), "utf8"), alheio);
+    assert.equal(fs.existsSync(path.join(bin, "checklist-agents")), false);
+    assert.equal(fs.readFileSync(path.join(bin, "checklist-agents.cmd"), "utf8"), alheio);
   } finally {
     apagar(dir);
   }

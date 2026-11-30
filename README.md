@@ -30,7 +30,7 @@ j-skills/
 ├── suite-de-testes/        # suite de testes rápida e confiável
 ├── tlc-spec-driven/        # planejar e implementar feature em 4 fases
 ├── ferramentas/            # ferramentas de apoio ao Claude Code (não são skills)
-│   ├── quadro/             #   to-do compartilhado com os subagentes
+│   ├── checklist-agents/   #   to-do compartilhado com os subagentes
 │   └── vigia/              #   observa processo longo sem gastar LLM
 ├── configuracoes/          # ajustes do Claude Code, com instalador
 │   └── compact-200k/       #   compact automático em 200 mil tokens
@@ -62,7 +62,7 @@ Ferramentas não são skills. Cada uma tem um README com instalação e uso.
 
 | Ferramenta | Para quê |
 |---|---|
-| [quadro](ferramentas/quadro/) | To-do compartilhado por sessão. O agente principal vê uma linha por subagente, sem abrir transcript. |
+| [checklist-agents](ferramentas/checklist-agents/) | To-do compartilhado por sessão. O agente principal vê uma linha por subagente, sem abrir transcript. |
 | [vigia](ferramentas/vigia/) | Observa um processo longo sem gastar LLM. Age uma vez só, quando ele termina ou trava. |
 
 ### Configurações

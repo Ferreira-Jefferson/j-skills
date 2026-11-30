@@ -1,5 +1,5 @@
-// Núcleo do quadro: caminhos, trava, leitura e escrita atômica, regras e formatação.
-// O CLI (quadro.mjs) e os hooks (hooks/quadro-hook.mjs) usam este arquivo.
+// Núcleo do checklist: caminhos, trava, leitura e escrita atômica, regras e formatação.
+// O CLI (checklist-agents.mjs) e os hooks (hooks/checklist-agents-hook.mjs) usam este arquivo.
 // Sem dependências: só módulos do Node.
 
 import fs from "node:fs";
@@ -29,7 +29,7 @@ export const ATIVOS = new Set(["pendente", "ativo"]);
 // Códigos de saída do CLI.
 export const SAIDA = { ok: 0, erro: 1, uso: 2, estado: 3, trava: 4 };
 
-export class ErroQuadro extends Error {
+export class ErroChecklist extends Error {
   constructor(mensagem, codigo = SAIDA.estado) {
     super(mensagem);
     this.codigo = codigo;
@@ -80,29 +80,29 @@ function raizDoWorktree(arquivoGit) {
   }
 }
 
-export function pastaQuadros(raiz) {
-  return path.join(raiz, ".claude", "quadro");
+export function pastaChecklists(raiz) {
+  return path.join(raiz, ".claude", "checklist-agents");
 }
 
 export function pastaSessao(raiz, sessao) {
-  return path.join(pastaQuadros(raiz), sessao);
+  return path.join(pastaChecklists(raiz), sessao);
 }
 
 export function arquivoJson(raiz, sessao) {
-  return path.join(pastaSessao(raiz, sessao), "quadro.json");
+  return path.join(pastaSessao(raiz, sessao), "checklist.json");
 }
 
 // Valida o id da sessão. Ele vira nome de pasta.
 export function validarSessao(sessao) {
   if (!sessao || !/^[A-Za-z0-9._-]{1,80}$/.test(sessao) || sessao === "." || sessao === "..") {
-    throw new ErroQuadro(`sessão inválida: "${sessao ?? ""}"`, SAIDA.uso);
+    throw new ErroChecklist(`sessão inválida: "${sessao ?? ""}"`, SAIDA.uso);
   }
   return sessao;
 }
 
-// Sessão mais recente do projeto (pasta com quadro.json de mtime maior).
+// Sessão mais recente do projeto (pasta com checklist.json de mtime maior).
 export function sessaoMaisRecente(raiz) {
-  const base = pastaQuadros(raiz);
+  const base = pastaChecklists(raiz);
   let melhor = null;
   let entradas = [];
   try {
@@ -113,10 +113,10 @@ export function sessaoMaisRecente(raiz) {
   for (const e of entradas) {
     if (!e.isDirectory()) continue;
     try {
-      const st = fs.statSync(path.join(base, e.name, "quadro.json"));
+      const st = fs.statSync(path.join(base, e.name, "checklist.json"));
       if (!melhor || st.mtimeMs > melhor.t) melhor = { nome: e.name, t: st.mtimeMs };
     } catch {
-      /* pasta sem quadro */
+      /* pasta sem checklist */
     }
   }
   return melhor ? melhor.nome : null;
@@ -162,7 +162,7 @@ export function travar(dir, { esperaMs = ESPERA_PADRAO_MS, velhaMs = 15000 } = {
     }
     quebrarSeVelha(trava, velhaMs);
     if (Date.now() > limite) {
-      throw new ErroQuadro(`trava ocupada há mais de ${esperaMs} ms: ${trava}`, SAIDA.trava);
+      throw new ErroChecklist(`trava ocupada há mais de ${esperaMs} ms: ${trava}`, SAIDA.trava);
     }
     dormir(pausa + Math.floor(Math.random() * pausa));
     pausa = Math.min(pausa * 2, 12); // pausa curta: a trava não fica ociosa entre dois donos
@@ -265,9 +265,9 @@ export function lerJson(arquivo) {
   throw ultimo;
 }
 
-// ---------------------------------------------------------------- quadro
+// ---------------------------------------------------------------- checklist
 
-export function novoQuadro(sessao, raiz) {
+export function novoChecklist(sessao, raiz) {
   const agora = Date.now();
   return {
     versao: VERSAO_DADOS,
@@ -281,7 +281,7 @@ export function novoQuadro(sessao, raiz) {
 }
 
 function garantirGitignore(raiz) {
-  const base = pastaQuadros(raiz);
+  const base = pastaChecklists(raiz);
   fs.mkdirSync(base, { recursive: true });
   const gi = path.join(base, ".gitignore");
   if (!fs.existsSync(gi)) {
@@ -295,17 +295,17 @@ function garantirGitignore(raiz) {
 
 // ---------------------------------------------------------------- índice global (fora do projeto)
 //
-// Uma pasta por sessão em ~/.claude-tools/quadro/sessoes/<sessao>/sessao.json (env QUADRO_INDICE).
+// Uma pasta por sessão em ~/.claude-tools/checklist-agents/sessoes/<sessao>/sessao.json (env CHECKLIST_AGENTS_INDICE).
 // Guarda:
-// - "raiz": a raiz do projeto da sessão. O atalho "quadro" acha o quadro por ela, de qualquer pasta.
-// - "rascunho": o quadro enquanto ninguém escreveu de verdade (só reservas dos hooks).
+// - "raiz": a raiz do projeto da sessão. O atalho "checklist-agents" acha o checklist por ela, de qualquer pasta.
+// - "rascunho": o checklist enquanto ninguém escreveu de verdade (só reservas dos hooks).
 //   A pasta do projeto só nasce na 1ª escrita do CLI (orquestrador ou subagente).
 // - "eventos": os eventos do rascunho. Eles vão para o eventos.jsonl do projeto quando ele nasce.
 
 const MAX_EVENTOS_RASCUNHO = 200;
 
 export function pastaIndice() {
-  return process.env.QUADRO_INDICE || path.join(os.homedir(), ".claude-tools", "quadro", "sessoes");
+  return process.env.CHECKLIST_AGENTS_INDICE || path.join(os.homedir(), ".claude-tools", "checklist-agents", "sessoes");
 }
 
 export function pastaIndiceSessao(sessao) {
@@ -362,14 +362,14 @@ export function registrarRaiz(sessao, raiz, opc) {
   );
 }
 
-// Quadro do projeto ou, se ele ainda não existe, o rascunho do índice.
-export function lerQuadro(raiz, sessao) {
+// Checklist do projeto ou, se ele ainda não existe, o rascunho do índice.
+export function lerChecklist(raiz, sessao) {
   const q = lerJson(arquivoJson(raiz, sessao));
   if (q) return q;
   return lerIndice(sessao)?.rascunho || null;
 }
 
-export function existeQuadro(raiz, sessao) {
+export function existeChecklist(raiz, sessao) {
   return fs.existsSync(arquivoJson(raiz, sessao)) || Boolean(lerIndice(sessao)?.rascunho);
 }
 
@@ -383,7 +383,7 @@ function transacaoRascunho(raiz, sessao, fn, opc) {
     if (fs.existsSync(arquivoJson(raiz, sessao))) return { redirecionar: true };
     const idx = lerIndice(sessao) || indiceVazio(sessao, raiz);
     if (!idx.raiz) idx.raiz = raiz;
-    const q = idx.rascunho || novoQuadro(sessao, idx.raiz);
+    const q = idx.rascunho || novoChecklist(sessao, idx.raiz);
     const eventos = [];
     const resultado = fn(q, (ev) => eventos.push({ em: Date.now(), ...ev }));
     if (eventos.length || resultado?.__gravar) {
@@ -400,23 +400,23 @@ function transacaoRascunho(raiz, sessao, fn, opc) {
 }
 
 // Abre uma transação: trava, lê, roda "fn", grava JSON + MD + eventos, solta.
-// "fn" recebe (quadro, registrarEvento) e devolve o resultado.
-// Onde o quadro mora:
-// - O quadro do projeto existe: a transação usa o projeto.
-// - "criar": cria o quadro do projeto. Se há rascunho, o projeto nasce dele ("materializar").
+// "fn" recebe (checklist, registrarEvento) e devolve o resultado.
+// Onde o checklist mora:
+// - O checklist do projeto existe: a transação usa o projeto.
+// - "criar": cria o checklist do projeto. Se há rascunho, o projeto nasce dele ("materializar").
 // - "materializar": como "criar", mas só se há rascunho. Sem projeto e sem rascunho: erro.
 // - "rascunho" (hooks): sem projeto, a transação usa o rascunho do índice. Nunca cria a pasta do projeto.
-// - Nenhuma opção: quadro do projeto ausente é erro.
+// - Nenhuma opção: checklist do projeto ausente é erro.
 export function transacao(raiz, sessao, fn, { criar = false, materializar = false, rascunho = false, esperaMs, velhaMs } = {}) {
   validarSessao(sessao);
   const dir = pastaSessao(raiz, sessao);
-  const arq = path.join(dir, "quadro.json");
+  const arq = path.join(dir, "checklist.json");
   let podeCriar = criar;
   if (!fs.existsSync(arq)) {
     const temRascunho = Boolean(lerIndice(sessao)?.rascunho);
     if (!criar && materializar && temRascunho) podeCriar = true;
     if (!podeCriar) {
-      if (!rascunho) throw new ErroQuadro(`sessão sem quadro: ${sessao} (rode "criar" antes)`, SAIDA.estado);
+      if (!rascunho) throw new ErroChecklist(`sessão sem checklist: ${sessao} (rode "criar" antes)`, SAIDA.estado);
       const r = transacaoRascunho(raiz, sessao, fn, { esperaMs, velhaMs });
       if (!r.redirecionar) return r.valor;
     }
@@ -433,7 +433,7 @@ export function transacao(raiz, sessao, fn, { criar = false, materializar = fals
     const eventos = [];
     const registrar = (ev) => eventos.push({ em: Date.now(), ...ev });
     if (novo) {
-      if (!podeCriar) throw new ErroQuadro(`sessão sem quadro: ${sessao}`, SAIDA.estado);
+      if (!podeCriar) throw new ErroChecklist(`sessão sem checklist: ${sessao}`, SAIDA.estado);
       // O projeto nasce do rascunho, sob a trava do índice: nenhum hook muda o rascunho no meio.
       const dirIndice = pastaIndiceSessao(sessao);
       fs.mkdirSync(dirIndice, { recursive: true });
@@ -444,7 +444,7 @@ export function transacao(raiz, sessao, fn, { criar = false, materializar = fals
         eventos.push(...(idx.eventos || []));
         registrar({ por: "sistema", acao: "materializar", agentes: Object.keys(q.agentes).length });
       } else {
-        q = novoQuadro(sessao, raiz);
+        q = novoChecklist(sessao, raiz);
         registrar({ por: "sistema", acao: "criar" });
       }
     }
@@ -452,7 +452,7 @@ export function transacao(raiz, sessao, fn, { criar = false, materializar = fals
     if (eventos.length || novo || resultado?.__gravar) {
       q.atualizado_em = Date.now();
       escreverAtomico(arq, JSON.stringify(q, null, 1));
-      escreverAtomico(path.join(dir, "quadro.md"), renderMarkdown(q));
+      escreverAtomico(path.join(dir, "checklist.md"), renderMarkdown(q));
       if (eventos.length) {
         fs.appendFileSync(path.join(dir, "eventos.jsonl"), eventos.map((e) => JSON.stringify(e)).join("\n") + "\n");
       }
@@ -518,10 +518,10 @@ export function arquivoLogPoda() {
   return path.join(path.dirname(pastaIndice()), "poda.log");
 }
 
-// Apaga quadros velhos do projeto e do índice. Nunca apaga sessão com agente ativo.
+// Apaga checklists velhos do projeto e do índice. Nunca apaga sessão com agente ativo.
 // Projeto: sessão sem agente ativo e sem mudança há mais de "dias".
 // Índice: sessão sem mudança há mais de "dias", sem agente ativo no rascunho e no projeto.
-// Reservas órfãs (hook, sem início, mais de 1 h) saem do rascunho e do quadro do projeto.
+// Reservas órfãs (hook, sem início, mais de 1 h) saem do rascunho e do checklist do projeto.
 // Devolve uma linha por item apagado. Com "dryRun", só lista.
 export function podar({ raiz, dias = 14, dryRun = false, agora = Date.now() } = {}) {
   const limite = dias * DIA_MS;
@@ -531,14 +531,14 @@ export function podar({ raiz, dias = 14, dryRun = false, agora = Date.now() } = 
     if (!dryRun) fs.rmSync(p, { recursive: true, force: true });
   };
   if (raiz) {
-    const base = pastaQuadros(raiz);
+    const base = pastaChecklists(raiz);
     for (const nome of subpastas(base)) {
       const dir = path.join(base, nome);
       let q = null;
       try {
-        q = lerJson(path.join(dir, "quadro.json"));
+        q = lerJson(path.join(dir, "checklist.json"));
       } catch {
-        continue; // quadro corrompido: não mexe
+        continue; // checklist corrompido: não mexe
       }
       if (q && temAtivo(q)) {
         if (Object.values(q.agentes).some((a) => reservaOrfa(a, agora))) {
@@ -612,13 +612,13 @@ export function podar({ raiz, dias = 14, dryRun = false, agora = Date.now() } = 
 // Recusa texto vazio ou maior que o limite.
 export function textoCurto(valor, campo, limite) {
   if (valor === undefined || valor === null || valor === true) {
-    throw new ErroQuadro(`falta ${campo}`, SAIDA.uso);
+    throw new ErroChecklist(`falta ${campo}`, SAIDA.uso);
   }
   const t = String(valor).replace(/\s+/g, " ").trim();
-  if (!t) throw new ErroQuadro(`${campo} vazio`, SAIDA.uso);
+  if (!t) throw new ErroChecklist(`${campo} vazio`, SAIDA.uso);
   const n = [...t].length;
   if (n > limite) {
-    throw new ErroQuadro(
+    throw new ErroChecklist(
       `${campo} com ${n} caracteres; o limite é ${limite}. Escreva só o resumo, sem detalhes.`,
       SAIDA.uso,
     );
@@ -652,7 +652,7 @@ export function proximoRotulo(q) {
 }
 
 export function validarRotulo(r) {
-  if (!r || !/^A\d{1,4}$/.test(r)) throw new ErroQuadro(`rótulo inválido: "${r ?? ""}" (use A1, A2…)`, SAIDA.uso);
+  if (!r || !/^A\d{1,4}$/.test(r)) throw new ErroChecklist(`rótulo inválido: "${r ?? ""}" (use A1, A2…)`, SAIDA.uso);
   return r;
 }
 
@@ -683,23 +683,23 @@ export function novoAgente(rotulo, tarefa, por) {
 
 export function pegarAgente(q, rotulo) {
   const a = q.agentes[rotulo];
-  if (!a) throw new ErroQuadro(`agente ${rotulo} não existe neste quadro`, SAIDA.estado);
+  if (!a) throw new ErroChecklist(`agente ${rotulo} não existe neste checklist`, SAIDA.estado);
   return a;
 }
 
 export function pegarItem(a, id) {
   const n = Number(id);
-  if (!Number.isInteger(n) || n < 1) throw new ErroQuadro(`número de item inválido: "${id ?? ""}"`, SAIDA.uso);
+  if (!Number.isInteger(n) || n < 1) throw new ErroChecklist(`número de item inválido: "${id ?? ""}"`, SAIDA.uso);
   const it = a.itens.find((i) => i.id === n);
-  if (!it) throw new ErroQuadro(`${a.rotulo} não tem o item ${n}`, SAIDA.estado);
-  if (it.status === "removido") throw new ErroQuadro(`item ${n} de ${a.rotulo} foi removido`, SAIDA.estado);
+  if (!it) throw new ErroChecklist(`${a.rotulo} não tem o item ${n}`, SAIDA.estado);
+  if (it.status === "removido") throw new ErroChecklist(`item ${n} de ${a.rotulo} foi removido`, SAIDA.estado);
   return it;
 }
 
 export function novoItem(a, texto, por, motivo = null) {
   const vivos = a.itens.filter((i) => i.status !== "removido").length;
   if (vivos >= LIMITES.itensPorAgente) {
-    throw new ErroQuadro(`${a.rotulo} já tem ${vivos} itens; o limite é ${LIMITES.itensPorAgente}`, SAIDA.estado);
+    throw new ErroChecklist(`${a.rotulo} já tem ${vivos} itens; o limite é ${LIMITES.itensPorAgente}`, SAIDA.estado);
   }
   a.seq_item = (a.seq_item || 0) + 1;
   const it = { id: a.seq_item, texto, status: "aberto", nota: null, por, motivo, em: Date.now() };
@@ -776,7 +776,7 @@ export function agentesOrdenados(q) {
 export function resumo(q, { soAtivos = false, agora = Date.now() } = {}) {
   const ags = agentesOrdenados(q);
   const ativos = ags.filter((a) => ATIVOS.has(a.status));
-  const linhas = [`Quadro ${q.sessao.slice(0, 8)} · ${ativos.length} ativo${ativos.length === 1 ? "" : "s"} de ${ags.length}`];
+  const linhas = [`Checklist ${q.sessao.slice(0, 8)} · ${ativos.length} ativo${ativos.length === 1 ? "" : "s"} de ${ags.length}`];
   if (!soAtivos) {
     for (const a of ags) linhas.push(linhaAgente(a, agora));
     return linhas.join("\n");
@@ -811,9 +811,9 @@ export function detalheAgente(a, agora = Date.now()) {
 
 export function renderMarkdown(q, agora = Date.now()) {
   const l = [
-    `# Quadro da sessão ${q.sessao}`,
+    `# Checklist da sessão ${q.sessao}`,
     "",
-    `Atualizado em ${new Date(q.atualizado_em || agora).toLocaleString("pt-BR")}. Fonte da verdade: \`quadro.json\`.`,
+    `Atualizado em ${new Date(q.atualizado_em || agora).toLocaleString("pt-BR")}. Fonte da verdade: \`checklist.json\`.`,
     "",
     "## Resumo",
     "",
@@ -850,28 +850,28 @@ export function renderMarkdown(q, agora = Date.now()) {
 
 // Caminho do CLI com barras normais (funciona no Git Bash e no PowerShell).
 export function caminhoCli() {
-  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "quadro.mjs").replace(/\\/g, "/");
+  return path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "checklist-agents.mjs").replace(/\\/g, "/");
 }
 
-// Atalho "quadro" no PATH (criado por instalar.mjs). Ele acha a sessão pelo env
-// CLAUDE_CODE_SESSION_ID e a raiz pelo índice global. Pasta do atalho: env QUADRO_BIN.
-export const MARCA_ATALHO = "Atalho do quadro (gerado por instalar.mjs)";
+// Atalho "checklist-agents" no PATH (criado por instalar.mjs). Ele acha a sessão pelo env
+// CLAUDE_CODE_SESSION_ID e a raiz pelo índice global. Pasta do atalho: env CHECKLIST_AGENTS_BIN.
+export const MARCA_ATALHO = "Atalho do checklist (gerado por instalar.mjs)";
 
 export function pastaAtalho() {
-  return process.env.QUADRO_BIN || path.join(os.homedir(), ".local", "bin");
+  return process.env.CHECKLIST_AGENTS_BIN || path.join(os.homedir(), ".local", "bin");
 }
 
 export function atalhoInstalado() {
   try {
-    return fs.readFileSync(path.join(pastaAtalho(), "quadro"), "utf8").includes(caminhoCli());
+    return fs.readFileSync(path.join(pastaAtalho(), "checklist-agents"), "utf8").includes(caminhoCli());
   } catch {
     return false;
   }
 }
 
-// Comando base do quadro: "quadro" com o atalho; senão o caminho completo, com sessão e raiz.
+// Comando base do checklist: "checklist-agents" com o atalho; senão o caminho completo, com sessão e raiz.
 export function comandoBase(sessao, raiz) {
-  if (atalhoInstalado()) return "quadro";
+  if (atalhoInstalado()) return "checklist-agents";
   return `node "${caminhoCli()}" --sessao ${sessao} --raiz "${raiz.replace(/\\/g, "/")}"`;
 }
 
@@ -879,16 +879,16 @@ export function comandoAgente(sessao, raiz, rotulo) {
   return `${comandoBase(sessao, raiz)} --eu ${rotulo}`;
 }
 
-export const MARCA_PROTOCOLO = "Protocolo do quadro";
-export const TOKEN_SEM_BASH = "QUADRO-SEM-BASH";
+export const MARCA_PROTOCOLO = "Protocolo do checklist";
+export const TOKEN_SEM_BASH = "CHECKLIST-AGENTS-SEM-BASH";
 
 // Protocolo que o hook SubagentStart entrega ao subagente como contexto (additionalContext).
 // O hook não muda o prompt: a chamada Agent passa intacta pelo auto mode.
-// Curto de propósito (~350 caracteres com o atalho). O detalhe fica no "quadro ajuda".
+// Curto de propósito (~350 caracteres com o atalho). O detalhe fica no "checklist-agents ajuda".
 export function textoProtocolo({ sessao, raiz, rotulo, temItens }) {
   const base = comandoBase(sessao, raiz);
   return [
-    `[quadro ${rotulo}] ${MARCA_PROTOCOLO}. Você é ${rotulo}. No Bash: \`${base} --eu ${rotulo} <comando>\`.`,
+    `[checklist-agents ${rotulo}] ${MARCA_PROTOCOLO}. Você é ${rotulo}. No Bash: \`${base} --eu ${rotulo} <comando>\`.`,
     temItens
       ? `1º: \`ver --agente ${rotulo}\` (seus itens já estão registrados).`
       : '1º: `agente --tarefa "<1 linha>" --item "<passo>" --item "<passo>"`.',
@@ -901,9 +901,9 @@ export function textoProtocolo({ sessao, raiz, rotulo, temItens }) {
 
 export function logErro(raiz, onde, erro) {
   try {
-    const dir = raiz ? pastaQuadros(raiz) : os.tmpdir();
+    const dir = raiz ? pastaChecklists(raiz) : os.tmpdir();
     fs.mkdirSync(dir, { recursive: true });
-    const arq = path.join(dir, raiz ? "hook-erros.log" : "quadro-hook-erros.log");
+    const arq = path.join(dir, raiz ? "hook-erros.log" : "checklist-agents-hook-erros.log");
     fs.appendFileSync(arq, `${new Date().toISOString()} ${onde}: ${erro?.stack || erro}\n`);
   } catch {
     /* o log nunca quebra o hook */

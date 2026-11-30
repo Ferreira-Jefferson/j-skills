@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pastaTemp, apagar, q } from "./testes/apoio.mjs";
-import { rodar } from "./quadro.mjs";
-import { tratar } from "./hooks/quadro-hook.mjs";
+import { rodar } from "./checklist-agents.mjs";
+import { tratar } from "./hooks/checklist-agents-hook.mjs";
 import {
   lerIndice,
   arquivoIndice,
-  lerQuadro,
+  lerChecklist,
   registrarRaiz,
   textoProtocolo,
   caminhoCli,
@@ -24,9 +24,9 @@ let fora;
 const DIA = 24 * 60 * 60 * 1000;
 
 before(() => {
-  raiz = pastaTemp("quadro-indice-proj-");
+  raiz = pastaTemp("checklist-agents-indice-proj-");
   fs.mkdirSync(path.join(raiz, ".git"));
-  fora = pastaTemp("quadro-indice-fora-");
+  fora = pastaTemp("checklist-agents-indice-fora-");
 });
 after(() => {
   apagar(raiz);
@@ -76,7 +76,7 @@ describe("índice global e atalho", () => {
     } finally {
       process.chdir(cwd);
     }
-    assert.ok(fs.existsSync(path.join(pastaSessao(raiz, S), "quadro.json")));
+    assert.ok(fs.existsSync(path.join(pastaSessao(raiz, S), "checklist.json")));
     assert.equal(fs.existsSync(path.join(fora, ".claude")), false);
   });
 
@@ -88,18 +88,18 @@ describe("índice global e atalho", () => {
     assert.equal(lerIndice(S).raiz, raiz, "a primeira raiz vale");
   });
 
-  test("protocolo curto com o atalho (≤ 400 caracteres); caminho completo sem ele", () => {
+  test("protocolo curto com o atalho (≤ 420 caracteres); caminho completo sem ele", () => {
     const longo = textoProtocolo({ sessao: "s1", raiz, rotulo: "A1", temItens: false });
-    assert.match(longo, /node ".*quadro\.mjs" --sessao s1 --raiz ".*" --eu A1/);
-    fs.writeFileSync(path.join(pastaAtalho(), "quadro"), `#!/usr/bin/env bash\nexec node "${caminhoCli()}" "$@"\n`);
+    assert.match(longo, /node ".*checklist-agents.mjs" --sessao s1 --raiz ".*" --eu A1/);
+    fs.writeFileSync(path.join(pastaAtalho(), "checklist-agents"), `#!/usr/bin/env bash\nexec node "${caminhoCli()}" "$@"\n`);
     try {
       const curto = textoProtocolo({ sessao: "s1", raiz, rotulo: "A1", temItens: false });
       const comItens = textoProtocolo({ sessao: "s1", raiz, rotulo: "A1", temItens: true });
       console.log(`\n--- protocolo com atalho (${curto.length} caracteres) ---\n${curto}`);
-      assert.ok(curto.length <= 400, `${curto.length} caracteres`);
-      assert.ok(comItens.length <= 400, `${comItens.length} caracteres`);
-      assert.match(curto, /`quadro --eu A1 <comando>`/);
-      assert.match(curto, /`quadro ajuda`/);
+      assert.ok(curto.length <= 420, `${curto.length} caracteres`);
+      assert.ok(comItens.length <= 420, `${comItens.length} caracteres`);
+      assert.match(curto, /`checklist-agents --eu A1 <comando>`/);
+      assert.match(curto, /`checklist-agents ajuda`/);
       assert.doesNotMatch(curto, /--sessao/);
       // O hook de Bash reconhece o atalho e confere o rótulo.
       const S = "sessao-curto";
@@ -110,27 +110,27 @@ describe("índice global e atalho", () => {
       fs.writeFileSync(path.join(dir, "agent-cc1.jsonl"), JSON.stringify({ type: "user", message: { content: "Primeiro prompt curto" } }) + "\n");
       const bash = (cmd) => evento(S, "PreToolUse", { agent_id: "cc1", agent_type: "general-purpose", tool_name: "Bash", tool_input: { command: cmd } });
       assert.match(q(raiz, S, "ver", "--agente", "A1").saida, /· rótulo por ordem/);
-      assert.equal(bash("quadro --eu A9 ver").hookSpecificOutput.permissionDecision, "deny");
-      // Texto que só cita o comando (heredoc, string de teste) não é chamada do quadro.
-      assert.equal(bash('cat <<EOF\n  assert(bash("quadro --eu A9 ver"))\nEOF'), null);
-      assert.equal(bash('echo "rode quadro --eu A9 ver"'), null);
+      assert.equal(bash("checklist-agents --eu A9 ver").hookSpecificOutput.permissionDecision, "deny");
+      // Texto que só cita o comando (heredoc, string de teste) não é chamada do checklist.
+      assert.equal(bash('cat <<EOF\n  assert(bash("checklist-agents --eu A9 ver"))\nEOF'), null);
+      assert.equal(bash('echo "rode checklist-agents --eu A9 ver"'), null);
       // Chamada real depois de cd, em função ou em sequência: conferida.
-      assert.equal(bash("cd /tmp && quadro --eu A9 fase x").hookSpecificOutput.permissionDecision, "deny");
-      assert.equal(bash('Q() { node "C:/x/quadro.mjs" --eu A9 "$@"; }; Q ver').hookSpecificOutput.permissionDecision, "deny");
-      assert.equal(bash("quadro --eu A1 ver"), null);
-      assert.equal(lerQuadro(raiz, S).agentes.A1.verificado, true);
-      assert.equal(lerQuadro(raiz, S).agentes.A1.ligado_via, "prompt");
+      assert.equal(bash("cd /tmp && checklist-agents --eu A9 fase x").hookSpecificOutput.permissionDecision, "deny");
+      assert.equal(bash('Q() { node "C:/x/checklist-agents.mjs" --eu A9 "$@"; }; Q ver').hookSpecificOutput.permissionDecision, "deny");
+      assert.equal(bash("checklist-agents --eu A1 ver"), null);
+      assert.equal(lerChecklist(raiz, S).agentes.A1.verificado, true);
+      assert.equal(lerChecklist(raiz, S).agentes.A1.ligado_via, "prompt");
       assert.doesNotMatch(q(raiz, S, "ver", "--agente", "A1").saida, /rótulo por ordem/);
     } finally {
-      fs.rmSync(path.join(pastaAtalho(), "quadro"), { force: true });
+      fs.rmSync(path.join(pastaAtalho(), "checklist-agents"), { force: true });
     }
   });
 });
 
 describe("pasta do projeto só na 1ª escrita", () => {
-  test("subagente que nunca usa o quadro não deixa rastro no projeto", () => {
+  test("subagente que nunca usa o checklist não deixa rastro no projeto", () => {
     const S = "sessao-sem-rastro";
-    preAgent(S, "t1", "Faça algo sem quadro");
+    preAgent(S, "t1", "Faça algo sem checklist");
     evento(S, "SubagentStart", { agent_id: "x1", agent_type: "general-purpose" });
     const bloqueio = evento(S, "SubagentStop", { agent_id: "x1", agent_type: "general-purpose", stop_hook_active: false, last_assistant_message: "ok" });
     assert.equal(bloqueio.decision, "block");
@@ -148,7 +148,7 @@ describe("pasta do projeto só na 1ª escrita", () => {
     evento(S, "SubagentStart", { agent_id: "m1", agent_type: "general-purpose" });
     assert.equal(fs.existsSync(pastaSessao(raiz, S)), false);
     assert.equal(q(raiz, S, "--eu", "A1", "fase", "comecei").codigo, 0);
-    const proj = JSON.parse(fs.readFileSync(path.join(pastaSessao(raiz, S), "quadro.json"), "utf8"));
+    const proj = JSON.parse(fs.readFileSync(path.join(pastaSessao(raiz, S), "checklist.json"), "utf8"));
     assert.equal(proj.agentes.A1.agent_id, "m1");
     assert.equal(proj.agentes.A1.fase.nota, "comecei");
     assert.equal(lerIndice(S).rascunho, null);
@@ -156,7 +156,7 @@ describe("pasta do projeto só na 1ª escrita", () => {
     assert.deepEqual(evs, ["reservar", "inicio", "materializar", "fase"]);
     // Depois de criado, os hooks escrevem no projeto.
     evento(S, "SubagentStop", { agent_id: "m1", agent_type: "general-purpose", stop_hook_active: true });
-    assert.equal(JSON.parse(fs.readFileSync(path.join(pastaSessao(raiz, S), "quadro.json"), "utf8")).agentes.A1.status, "sem-atualizar");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(pastaSessao(raiz, S), "checklist.json"), "utf8")).agentes.A1.status, "sem-atualizar");
   });
 
   test("comando de escrita sem projeto e sem rascunho continua dando erro 3", () => {
@@ -166,9 +166,9 @@ describe("pasta do projeto só na 1ª escrita", () => {
 });
 
 describe("limpar e poda automática", () => {
-  // Envelhece um quadro do projeto (atualizado_em) sem passar pelo CLI.
+  // Envelhece um checklist do projeto (atualizado_em) sem passar pelo CLI.
   function envelhecer(S, dias) {
-    const arq = path.join(pastaSessao(raiz, S), "quadro.json");
+    const arq = path.join(pastaSessao(raiz, S), "checklist.json");
     const qd = JSON.parse(fs.readFileSync(arq, "utf8"));
     qd.atualizado_em -= dias * DIA;
     fs.writeFileSync(arq, JSON.stringify(qd));

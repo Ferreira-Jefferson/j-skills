@@ -3,24 +3,24 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { rodar } from "../quadro.mjs";
+import { rodar } from "../checklist-agents.mjs";
 
-export const PASTA_QUADRO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const CLI = path.join(PASTA_QUADRO, "quadro.mjs");
-export const HOOK = path.join(PASTA_QUADRO, "hooks", "quadro-hook.mjs");
+export const PASTA_CHECKLIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+export const CLI = path.join(PASTA_CHECKLIST, "checklist-agents.mjs");
+export const HOOK = path.join(PASTA_CHECKLIST, "hooks", "checklist-agents-hook.mjs");
 
-// QUADRO_TESTE_TMP escolhe onde criar as pastas temporárias (padrão: tmp do sistema).
-export function pastaTemp(prefixo = "quadro-teste-") {
-  const base = process.env.QUADRO_TESTE_TMP || os.tmpdir();
+// CHECKLIST_AGENTS_TESTE_TMP escolhe onde criar as pastas temporárias (padrão: tmp do sistema).
+export function pastaTemp(prefixo = "checklist-agents-teste-") {
+  const base = process.env.CHECKLIST_AGENTS_TESTE_TMP || os.tmpdir();
   fs.mkdirSync(base, { recursive: true });
   return fs.mkdtempSync(path.join(base, prefixo));
 }
 
 // Os testes nunca tocam o índice global nem o atalho reais: cada processo de teste
 // usa pastas próprias (os processos filhos herdam o env).
-if (!process.env.QUADRO_TESTE_REAL) {
-  process.env.QUADRO_INDICE = path.join(pastaTemp("quadro-indice-"), "sessoes");
-  process.env.QUADRO_BIN = pastaTemp("quadro-bin-");
+if (!process.env.CHECKLIST_AGENTS_TESTE_REAL) {
+  process.env.CHECKLIST_AGENTS_INDICE = path.join(pastaTemp("checklist-agents-indice-"), "sessoes");
+  process.env.CHECKLIST_AGENTS_BIN = pastaTemp("checklist-agents-bin-");
 }
 
 export function apagar(p) {
