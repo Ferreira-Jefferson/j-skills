@@ -115,8 +115,7 @@ Arquivos que chegam junto com as mídias:
    nomes das telas, menus e perfis. Eles viram o `--prompt` da transcrição e o
    vocabulário do relatório.
 3. **Transcrição.** Rode `transcrever.py` com o `--prompt`. Rode em segundo
-   plano quando a mídia passa de 5 min. Se o ambiente tem um vigia de processo
-   longo, vigie o processo com ele. Se o processo cair, rode o mesmo comando de
+   plano quando a mídia passa de 5 min. Havendo um vigia de processo longo, use-o. Se o processo cair, rode o mesmo comando de
    novo: os pedaços prontos ficam. Leia cada texto inteiro. Para palavra
    duvidosa, rode de novo só aquele ID (`--ids V4`). Se continuar duvidosa,
    registre em `a_confirmar`. Não invente a fala.
