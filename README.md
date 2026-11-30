@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![Skills](https://img.shields.io/badge/skills-5-6366f1?style=for-the-badge)
+![Skills](https://img.shields.io/badge/skills-10-6366f1?style=for-the-badge)
 ![Claude Code](https://img.shields.io/badge/Claude_Code-compatible-f97316?style=for-the-badge&logo=anthropic&logoColor=white)
 ![License](https://img.shields.io/badge/license-GPL--3.0-22c55e?style=for-the-badge)
 
@@ -19,12 +19,60 @@ Skills são instruções estruturadas que ensinam o Claude Code a executar workf
 
 ```
 j-skills/
-├── error-memory/          # memória persistente de erros
-├── feature-first/         # arquitetura por feature, otimizada para IA
-├── frontend-foundations/  # fundações e auditoria de frontend
-├── plan-executor/         # execução paralela de plano de implementação
-└── spec-creator/          # spec-driven development
+├── disciplina-de-codigo/   # 4 regras para qualquer trabalho com código
+├── error-memory/           # memória persistente de erros
+├── feature-first/          # arquitetura por feature, otimizada para IA
+├── frontend-design/        # design de interface com identidade própria
+├── frontend-foundations/   # fundações e auditoria de frontend
+├── impeccable/             # design, crítica e polimento de interface
+├── levantar-solicitacoes/  # vídeo ou áudio do cliente → relatório de solicitações
+├── portugues-estruturado/  # português técnico simples (ASD-STE100)
+├── suite-de-testes/        # suite de testes rápida e confiável
+├── tlc-spec-driven/        # planejar e implementar feature em 4 fases
+├── ferramentas/            # ferramentas de apoio ao Claude Code (não são skills)
+│   ├── quadro/             #   to-do compartilhado com os subagentes
+│   └── vigia/              #   observa processo longo sem gastar LLM
+├── configuracoes/          # ajustes do Claude Code, com instalador
+│   └── compact-200k/       #   compact automático em 200 mil tokens
+└── MELHORIAS.md            # registro das melhorias, com data e benefício
 ```
+
+---
+
+## Índice
+
+### Skills
+
+| Skill | Para quê |
+|---|---|
+| [disciplina-de-codigo](disciplina-de-codigo/) | Não presumir, fazer o mínimo, mudar de forma cirúrgica, definir o critério de sucesso antes. |
+| [error-memory](error-memory/) | Consultar e guardar erros já resolvidos para evitar retry loops. |
+| [feature-first](feature-first/) | Estruturar o projeto por feature, com fronteiras claras para IA. |
+| [frontend-design](frontend-design/) | Criar interface com identidade própria, sem visual genérico. |
+| [frontend-foundations](frontend-foundations/) | Montar ou auditar as fundações de um frontend. |
+| [impeccable](impeccable/) | Desenhar, criticar, auditar e polir interface. |
+| [levantar-solicitacoes](levantar-solicitacoes/) | Transformar vídeo ou áudio de cliente num relatório de bugs e pedidos, com prints e critério de aceite. |
+| [portugues-estruturado](portugues-estruturado/) | Escrever em português técnico simples, inspirado no ASD-STE100. Inclui script que mede o texto. |
+| [suite-de-testes](suite-de-testes/) | Projetar ou consertar uma suite de testes lenta ou flaky. |
+| [tlc-spec-driven](tlc-spec-driven/) | Planejar e implementar uma feature em 4 fases, com rastreio de requisitos. |
+
+### Ferramentas
+
+Ferramentas não são skills. Cada uma tem um README com instalação e uso.
+
+| Ferramenta | Para quê |
+|---|---|
+| [quadro](ferramentas/quadro/) | To-do compartilhado por sessão. O agente principal vê uma linha por subagente, sem abrir transcript. |
+| [vigia](ferramentas/vigia/) | Observa um processo longo sem gastar LLM. Age uma vez só, quando ele termina ou trava. |
+
+### Configurações
+
+| Configuração | Para quê |
+|---|---|
+| [compact-200k](configuracoes/compact-200k/) | Compact automático em ~200 mil tokens, com instruções de resumo. Instala com um comando. |
+
+O histórico das melhorias, com o motivo e o benefício de cada uma, está em
+[MELHORIAS.md](MELHORIAS.md).
 
 ---
 
@@ -59,26 +107,6 @@ Inclui **templates prontos** para componentes, hooks, páginas, stores e testes.
 
 ---
 
-### `spec-creator` ![trigger](https://img.shields.io/badge/trigger-qualquer_pedido_de_desenvolvimento-f97316?style=flat-square) ![version](https://img.shields.io/badge/version-1.0.1-94a3b8?style=flat-square)
-
-Spec-Driven Development — nenhuma linha de código sem spec aprovada.
-
-```
-INPUT → SETUP: cria pasta + materializa agentes da implementação
-      → FASE 0: Entrevista & Clarificação
-      → FASE 1: SPEC.md          (visão geral)
-      → FASE 2: REQUIREMENTS.md
-      → FASE 3: DESIGN.md        (arquitetura)
-      → FASE 4: TEST-PLAN.md
-      → FASE 5: TASKS.md         (tasks atômicas)
-      → FASE 6: REVIEW FINAL     (consistência da spec)
-      → FASE 7: START.md         (handoff para implementação)
-```
-
-Cada fase é carregada on-demand. Gates entre fases são automatizados pelo agente `spec-reviewer` — humanos só são acionados via escalação.
-
----
-
 ### `feature-first` ![trigger](https://img.shields.io/badge/trigger-estrutura_de_projeto_ou_arquitetura-6366f1?style=flat-square) ![version](https://img.shields.io/badge/version-1.0.0-94a3b8?style=flat-square)
 
 Arquitetura por feature, otimizada para desenvolvimento assistido por IA. Agnóstica de stack (Python, TS/JS, Go, Rust, Java).
@@ -96,43 +124,22 @@ Inclui templates prontos para MODULE.md, AGENTS.md, scaffold de módulo e config
 
 ---
 
-### `plan-executor` ![trigger](https://img.shields.io/badge/trigger-"implemente_o_plano_X.md"-f97316?style=flat-square) ![version](https://img.shields.io/badge/version-1.0.0-94a3b8?style=flat-square)
-
-Execução de um plano **já existente** com agentes em paralelo. Onde `spec-creator` cria a spec, esta executa o plano — de qualquer origem (spec, issue, doc).
-
-```
-FASE 0  inventário do plano: features, arquivos escritos, dependências, provas candidatas
-FASE 1  mapa de paralelismo → EXEC-MAP.md (waves + WAVE 0 de fundação)
-FASE 2  por feature: plano de ação → gate 1 → execução → gate 2 → commit
-FASE 3  suite global, cobertura item-a-item do plano, cleanup, relatório
-```
-
-| Mecanismo | O quê |
-|-----------|-------|
-| **Teste de disjunção** | Duas features só rodam juntas se escrevem arquivos disjuntos, não consomem artefato uma da outra, não compartilham teste/fixture nem agregador. Dúvida = serializa |
-| **WAVE 0** | Tudo que colide (boilerplate, contratos, agregadores, migrations, deps) é feito pelo orquestrador antes de spawnar qualquer agente |
-| **Gate 1 — `plan-reviewer`** | Agente independente que revisa **e corrige** o plano de ação antes de qualquer linha de código |
-| **Gate 2 — `code-reviewer`** | Revisa a execução contra o plano aprovado + evidência da prova, antes do commit |
-| **Prova de conclusão falsificável** | Comando / teste nomeado / estado observável — e obrigatoriamente responde "qual cenário quebrado ainda passaria nisso?" |
-
-Nenhuma aprovação humana no caminho feliz; humano entra só via `ESCALAR`. Quadro de progresso atualizado a cada evento de agente.
-
----
-
 ## Como usar
 
-Copie a pasta da skill para `.claude/skills/` no seu projeto e registre no `CLAUDE.md`:
+**Skill.** Copie a pasta da skill para um destes lugares:
 
-```md
-## Skills disponíveis
-- `error-memory` — memória persistente de erros
-- `feature-first` — arquitetura por feature, otimizada para IA
-- `frontend-foundations` — fundações e auditoria de frontend
-- `plan-executor` — execução paralela de plano de implementação
-- `spec-creator` — spec-driven development
+- `.claude/skills/` do projeto: a skill vale só naquele projeto;
+- `~/.claude/skills/`: a skill vale em todos os projetos da máquina.
+
+O Claude Code carrega a skill sozinho pelo `SKILL.md` da pasta.
+
+**Ferramenta.** Siga o README da pasta da ferramenta.
+
+**Configuração.** Rode o instalador da pasta. Exemplo:
+
 ```
-
-O Claude Code carrega automaticamente pelo `SKILL.md` de cada pasta.
+node configuracoes/compact-200k/instalar.mjs
+```
 
 ---
 
