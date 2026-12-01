@@ -110,8 +110,8 @@ def cortes(arquivo: str, fim: float, n: int) -> list:
 def rodar_item(item: dict, base: list, disp: str) -> int:
     fim = min(item["duracao"], args.ate) if args.ate else item["duracao"]
     n = 1 if disp == "cuda" else (args.partes or (4 if fim > 600 else 1))
-    if n == 1 and not args.ate:
-        return subprocess.run([*base, "--ids", item["id"], "--_dispositivo", disp], env=ambiente()).returncode
+    # Sempre passa pelo WAV, mesmo com n == 1: o ffmpeg.exe local (9.1) lê a mídia do cliente.
+    # A wheel do PyAV embute um FFmpeg mais velho, com CVEs; assim ela só lê o WAV limpo.
     # Corta em n pedaços (wav 16 kHz mono) e transcreve em paralelo.
     PEDACOS.mkdir(exist_ok=True)
     pontos = cortes(item["arquivo"], fim, n)
