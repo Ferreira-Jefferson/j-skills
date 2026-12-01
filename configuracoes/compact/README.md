@@ -1,6 +1,6 @@
 # compact
 
-Esta configuração faz o Claude Code compactar a conversa perto de **300 mil tokens**.
+Esta configuração faz o Claude Code compactar a conversa perto de **200 mil tokens**.
 Numa tarefa que precisa de mais contexto literal, o Claude **segura** o compact até
 **500 mil tokens**. A configuração também define o que o resumo do compact guarda.
 
@@ -18,16 +18,16 @@ Numa tarefa que precisa de mais contexto literal, o Claude **segura** o compact 
 
 | Onde | O quê | Efeito |
 |---|---|---|
-| `~/.claude/settings.json` | `autoCompactWindow: 333000` | O compact automático dispara em 333 mil − 33 mil de margem = **300 mil**. |
+| `~/.claude/settings.json` | `autoCompactWindow: 233000` | O compact automático dispara em 233 mil − 33 mil de margem = **200 mil**. |
 | `~/.claude/CLAUDE.md` | `@~/.claude-tools/compact/instrucoes.md` | Põe a seção `# Compact Instructions` no contexto. O resumo segue [instrucoes.md](instrucoes.md) sem mostrar nada ao usuário. |
 | `~/.claude/CLAUDE.md` | `@~/.claude-tools/compact/segurar.md` | A regra [segurar.md](segurar.md) diz ao Claude quando segurar o compact. |
 | `~/.claude/settings.json` | hook `PreCompact` (matcher `auto`): `segurar-compact hook` | Bloqueia o compact automático da sessão segurada até o teto. |
 | `~/.local/bin` | atalho `segurar-compact` | Comando que o Claude roda para segurar e soltar. Chama [segurar.mjs](segurar.mjs). |
-| `~/.claude/settings.json` | `idleCompaction: true` e `env.CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS: "300000"` | Compact por inatividade como reserva. |
+| `~/.claude/settings.json` | `idleCompaction: true` e `env.CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS: "200000"` | Compact por inatividade como reserva. |
 
 ### Como fica no uso
 
-1. A conversa chega a 300 mil tokens.
+1. A conversa chega a 200 mil tokens.
 2. Antes da próxima chamada ao modelo, o Claude Code compacta. Isso pode acontecer no
    meio de uma tarefa ou quando você manda a próxima pergunta.
 3. O resumo segue [instrucoes.md](instrucoes.md). Ele guarda o objetivo, as decisões,
@@ -42,7 +42,7 @@ Numa tarefa que precisa de mais contexto literal, o Claude **segura** o compact 
 2. O Claude roda `segurar-compact marcar --motivo "<tarefa>"` e avisa em 1 linha.
    O comando grava uma marca com o ID da sessão (`CLAUDE_CODE_SESSION_ID`) em
    `~/.claude-tools/compact/segurar/`.
-3. Acima de 300 mil, o hook bloqueia o compact automático dessa sessão. As outras
+3. Acima de 200 mil, o hook bloqueia o compact automático dessa sessão. As outras
    sessões seguem normais.
 4. A marca sai de 3 jeitos:
    - o Claude roda `segurar-compact soltar` no fim da tarefa;
@@ -66,7 +66,7 @@ O Claude Code mostra a saída de todo hook `PreCompact`. Não existe opção par
 
 ## Benefícios
 
-- **Contexto enxuto.** A conversa comum não passa muito de 300 mil tokens.
+- **Contexto enxuto.** A conversa comum não passa muito de 200 mil tokens.
 - **Menos consumo.** Cada mensagem relê um contexto menor. O limite de uso do plano
   dura mais.
 - **Respostas com mais foco.** O modelo não se perde num histórico enorme.
@@ -90,9 +90,9 @@ no PATH. O instalador nativo do Claude Code já põe essa pasta no PATH.
    ```
    node configuracoes/compact/instalar.mjs
    ```
-   Para outro limite, passe `--limite 200000`. O mínimo é 100000.
+   Para outro limite, passe `--limite 300000`. O mínimo é 100000.
 4. Abra uma sessão nova do Claude Code e rode `/context`. A linha de tokens deve
-   mostrar `/ 333k`.
+   mostrar `/ 233k`.
 
 O instalador:
 
@@ -130,7 +130,7 @@ de uma atualização grande.
 - **Margem de 33 mil.** Com `CLAUDE_CODE_AUTO_COMPACT_WINDOW` em 200000 e em 240000,
   o `/context` mostrou o mesmo `Autocompact buffer` de 33k. O compact dispara em
   "janela − 33 mil".
-- **Por que 300 mil e não mais.** Um limite maior não faz a conversa encher mais
+- **Por que 200 mil e não mais.** Um limite maior não faz a conversa encher mais
   devagar, só adia o compact. Cada mensagem relê todo o contexto: com 500 mil fixos,
   cada mensagem custa 2,5 vezes o custo de 200 mil. O teto de 500 mil fica só para a
   tarefa que precisa.

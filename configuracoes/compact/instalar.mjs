@@ -2,8 +2,8 @@
 // Instala a regra de compact no Claude Code desta máquina.
 //
 // Uso:
-//   node instalar.mjs              instala com o limite padrão (300000 tokens)
-//   node instalar.mjs --limite 200000
+//   node instalar.mjs              instala com o limite padrão (200000 tokens)
+//   node instalar.mjs --limite 300000
 //   node instalar.mjs --simular    mostra o resultado sem gravar nada
 //
 // O que o script faz:
@@ -31,7 +31,7 @@ const MARCA_ATALHO = "Atalho do segurar-compact (gerado por instalar.mjs)";
 const args = process.argv.slice(2);
 const simular = args.includes("--simular");
 const iLimite = args.indexOf("--limite");
-const limite = iLimite >= 0 ? Number(args[iLimite + 1]) : 300000;
+const limite = iLimite >= 0 ? Number(args[iLimite + 1]) : 200000;
 if (!Number.isInteger(limite) || limite < 100000) {
   console.error("Erro: --limite precisa ser um número inteiro de 100000 ou mais.");
   process.exit(1);

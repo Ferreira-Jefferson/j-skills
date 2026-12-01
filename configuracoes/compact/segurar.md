@@ -1,6 +1,6 @@
 # Segurar o compact
 
-O compact automático roda perto de 300 mil tokens. Numa tarefa que precisa de mais
+O compact automático roda perto de 200 mil tokens. Numa tarefa que precisa de mais
 contexto literal, segure o compact até 500 mil tokens.
 
 - Segure quando a tarefa precisa ver muito texto exato ao mesmo tempo. Exemplos:
